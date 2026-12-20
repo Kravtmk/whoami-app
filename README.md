@@ -11,7 +11,7 @@
 
 | Путь | Что это | Статус |
 | --- | --- | --- |
-| `apps/api` | FastAPI + PostgreSQL + Alembic | этап 0: каркас, пробы, метрики |
+| `apps/api` | FastAPI + PostgreSQL + Alembic | этап 1: семья, вход, роли, дни, колесо |
 | `apps/bot` | Telegram-бот | этап 2 |
 | `apps/web` | React + nginx | этап 3 |
 | `deploy/` | Kubernetes, мониторинг, бэкапы, нагрузка | этапы 4–8 |
@@ -33,16 +33,33 @@ make venv && . apps/api/.venv/bin/activate
 make lint test
 ```
 
+## API (этап 1)
+
+| Метод | Путь | Что делает |
+| --- | --- | --- |
+| POST | `/auth/register` | создать семью и её админа, вернуть токен |
+| POST | `/auth/login` | вход по логину и паролю (форма OAuth2, кнопка Authorize в Swagger) |
+| GET | `/me`, `/household` | кто я, члены семьи |
+| POST | `/household/members` | админ добавляет члена семьи со своим логином |
+| GET/POST/PATCH/DELETE | `/roles` | свои роли: вкл / пауза / выкл; роль с внесённым временем не удаляется, только выключается |
+| GET | `/days/{YYYY-MM-DD или today}` | день: отрезки, хайлайты, учтённое и неучтённое время |
+| POST/DELETE | `/days/{day}/segments` | факт времени; сумма за сутки не больше 1440 минут |
+| POST/DELETE | `/days/{day}/highlights` | что сегодня можно показать |
+| GET | `/wheel?period=day\|week\|month\|year&date=` | колесо по включённым ролям за период |
+
+Правила: у каждого свои роли, «Сон» создаётся сразу. Вносить время можно только себе.
+Члены одной семьи видят дни и колёса друг друга (`?user_id=`), чужие семьи не видны.
+
 ## Контракт сервисов
 
 Что каждый сервис гарантирует инфраструктуре:
 
 | Требование | api |
 | --- | --- |
-| Конфиг только через переменные окружения | `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL` |
+| Конфиг только через переменные окружения | `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL`, `JWT_SECRET` (секрет) |
 | Liveness | `GET /healthz` → 200, базу не трогает |
 | Readiness | `GET /readyz` → 200, если база отвечает, иначе 503 |
-| Метрики Prometheus | `GET /metrics`: `whoami_http_requests_total`, `whoami_http_request_duration_seconds` |
+| Метрики Prometheus | `GET /metrics`: `whoami_http_requests_total`, `whoami_http_request_duration_seconds`, `whoami_segments_created_total{source}`, `whoami_minutes_logged_total{category}`, `whoami_users_created_total` |
 | Логи | stdout, одна JSON-строка на событие, с `request_id` (из `X-Request-ID` или новый) |
 | Состояние | stateless, можно держать 2+ реплики |
 | Миграции | отдельной командой `alembic upgrade head` (Job / initContainer), не при старте |
@@ -52,7 +69,7 @@ make lint test
 ## Этапы
 
 0. Фундамент: каркас, пробы, метрики, compose ✅
-1. API: семья, пользователи, вход, роли, дни, колесо
+1. API: семья, пользователи, вход, роли, дни, колесо ✅
 2. Бот
 3. Веб
 4. Kubernetes

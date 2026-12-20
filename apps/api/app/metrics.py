@@ -67,3 +67,21 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
                     },
                 )
             request_id_var.reset(token)
+
+
+# --- бизнес-метрики ---
+
+SEGMENTS_CREATED = Counter(
+    "whoami_segments_created_total",
+    "Внесённые отрезки времени",
+    ["source"],
+)
+MINUTES_LOGGED = Counter(
+    "whoami_minutes_logged_total",
+    "Внесённые минуты по категориям ролей",
+    ["category"],
+)
+USERS_REGISTERED = Counter(
+    "whoami_users_created_total",
+    "Созданные пользователи",
+)

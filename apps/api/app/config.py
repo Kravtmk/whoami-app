@@ -2,8 +2,10 @@
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEV_JWT_SECRET = "dev-only-secret-change-me"  # noqa: S105 — только для APP_ENV=local
 
 
 class Settings(BaseSettings):
@@ -17,6 +19,15 @@ class Settings(BaseSettings):
     )
     db_pool_size: int = Field(default=5, ge=1)
     db_connect_timeout: int = Field(default=3, ge=1, description="секунды")
+
+    jwt_secret: str = Field(default=DEV_JWT_SECRET, min_length=16)
+    jwt_ttl_days: int = Field(default=30, ge=1)
+
+    @model_validator(mode="after")
+    def _secret_required_outside_local(self) -> "Settings":
+        if self.app_env != "local" and self.jwt_secret == DEV_JWT_SECRET:
+            raise ValueError("JWT_SECRET обязателен, когда APP_ENV не local")
+        return self
 
 
 @lru_cache
