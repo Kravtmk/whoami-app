@@ -29,6 +29,7 @@ class RoleCategory(enum.StrEnum):
     life = "life"
     body = "body"
     home = "home"
+    growth = "growth"  # развитие: учёба, книги, курсы
     other = "other"
 
 

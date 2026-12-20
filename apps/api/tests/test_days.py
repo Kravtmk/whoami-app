@@ -108,3 +108,11 @@ def test_business_metrics(client, papa):
     text = client.get("/metrics").text
     assert 'whoami_segments_created_total{source="bot"}' in text
     assert 'whoami_minutes_logged_total{category="body"}' in text
+
+
+def test_growth_category(client, papa):
+    make_role(client, papa, "Студент", category="growth")
+    cats = {r["name"]: r["category"] for r in client.get("/roles", headers=papa).json()}
+    assert cats["Студент"] == "growth"
+    bad = client.post("/roles", headers=papa, json={"name": "X", "category": "nope"})
+    assert bad.status_code == 422

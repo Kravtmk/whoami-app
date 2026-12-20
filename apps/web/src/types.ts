@@ -1,7 +1,7 @@
 // Типы ответов API (см. apps/api/app/schemas.py).
 
 export type RoleStatus = "on" | "paused" | "off";
-export type RoleCategory = "work" | "life" | "body" | "home" | "other";
+export type RoleCategory = "work" | "growth" | "life" | "body" | "home" | "other";
 export type Period = "day" | "week" | "month" | "year";
 
 export interface User {
@@ -82,12 +82,24 @@ export interface LinkCode {
   expires_at: string;
 }
 
+// порядок ключей = порядок в списках и в колесе по категориям
 export const CATEGORY_LABEL: Record<RoleCategory, string> = {
   work: "Работа",
-  life: "Жизнь",
+  growth: "Развитие",
+  life: "Семья и близкие",
   body: "Тело",
   home: "Дом",
   other: "Другое",
+};
+
+// у каждой категории свой цвет темы, чтобы колесо по категориям было стабильным
+export const CATEGORY_COLOR: Record<RoleCategory, string> = {
+  work: "var(--c1)",
+  growth: "var(--c5)",
+  life: "var(--c4)",
+  body: "var(--c2)",
+  home: "var(--c3)",
+  other: "var(--c6)",
 };
 
 export const STATUS_LABEL: Record<RoleStatus, string> = {

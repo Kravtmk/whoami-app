@@ -323,3 +323,5 @@ code { background: var(--field); padding: 3px 8px; border-radius: 8px; font-size
 .swatch span { width: 12px; height: 20px; }
 .icon-btn svg { pointer-events: none; }
 .row > input[type="date"] { flex: none; min-width: 10.5em; }
+.view-toggle { align-self: flex-start; }
+.hint { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }

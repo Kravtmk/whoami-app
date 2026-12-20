@@ -1,10 +1,12 @@
 // Геометрия кольцевой диаграммы без библиотек.
 
+import { CATEGORY_COLOR, CATEGORY_LABEL, type RoleCategory, type WheelRole } from "./types";
+
 // Цвета ролей берутся из темы: переменные --c1..--c8 в styles.css.
 export const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--c${i + 1})`);
 
 export interface Slice {
-  key: number;
+  key: number | string;
   value: number;
   color: string;
 }
@@ -45,4 +47,50 @@ export function arcs(slices: Slice[], cx: number, cy: number, r: number, inner: 
 
 export function colorFor(color: string | null, index: number): string {
   return color ?? PALETTE[index % PALETTE.length];
+}
+
+/** Строка легенды колеса: роль или категория. */
+export interface WheelItem {
+  key: string;
+  name: string;
+  minutes: number;
+  share: number;
+  color: string;
+  sleeping: boolean;
+  /** для категорий: какие роли в неё вошли */
+  hint?: string;
+}
+
+export function byRoles(roles: WheelRole[]): WheelItem[] {
+  return roles.map((r, i) => ({
+    key: `r${r.role_id}`,
+    name: r.name,
+    minutes: r.minutes,
+    share: r.share_of_tracked,
+    color: colorFor(r.color, i),
+    sleeping: r.sleeping,
+  }));
+}
+
+/** Сумма минут по категориям. Категория «спит», если ни у одной её роли нет времени. */
+export function byCategories(roles: WheelRole[]): WheelItem[] {
+  const total = roles.reduce((s, r) => s + r.minutes, 0);
+  const order = Object.keys(CATEGORY_LABEL) as RoleCategory[];
+  return order
+    .map((cat) => {
+      const rs = roles.filter((r) => r.category === cat);
+      const minutes = rs.reduce((s, r) => s + r.minutes, 0);
+      return {
+        key: `c${cat}`,
+        name: CATEGORY_LABEL[cat],
+        minutes,
+        share: total ? minutes / total : 0,
+        color: CATEGORY_COLOR[cat],
+        sleeping: rs.length > 0 && minutes === 0,
+        hint: rs.map((r) => r.name).join(", "),
+        count: rs.length,
+      };
+    })
+    .filter((c) => c.count > 0)
+    .map(({ count: _count, ...c }) => c);
 }

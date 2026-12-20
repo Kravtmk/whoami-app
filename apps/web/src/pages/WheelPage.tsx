@@ -3,7 +3,7 @@ import { api } from "../api";
 import { fmtMinutes, isoDate, percent } from "../format";
 import type { Period } from "../types";
 import { useAsync } from "../useAsync";
-import { arcs, colorFor } from "../wheel";
+import { arcs, byCategories, byRoles } from "../wheel";
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: "day", label: "День" },
@@ -14,14 +14,24 @@ const PERIODS: { id: Period; label: string }[] = [
 
 const fmtDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 
+type View = "roles" | "categories";
+const VIEW_KEY = "whoami.wheelView";
+
 export default function WheelPage({ userId }: { userId?: number }) {
   const [period, setPeriod] = useState<Period>("week");
+  const [view, setViewState] = useState<View>(() =>
+    localStorage.getItem(VIEW_KEY) === "categories" ? "categories" : "roles",
+  );
+  const setView = (v: View) => {
+    localStorage.setItem(VIEW_KEY, v);
+    setViewState(v);
+  };
   const [date, setDate] = useState(isoDate(new Date()));
   const { data: w, error } = useAsync(() => api.wheel(period, date, userId), [period, date, userId]);
 
-  const colored = (w?.roles ?? []).map((r, i) => ({ ...r, c: colorFor(r.color, i) }));
+  const items = view === "roles" ? byRoles(w?.roles ?? []) : byCategories(w?.roles ?? []);
   const rings = arcs(
-    colored.map((r) => ({ key: r.role_id, value: r.minutes, color: r.c })),
+    items.map((it) => ({ key: it.key, value: it.minutes, color: it.color })),
     100, 100, 90, 58,
   );
 
@@ -36,6 +46,15 @@ export default function WheelPage({ userId }: { userId?: number }) {
           ))}
         </div>
         <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      </div>
+
+      <div className="seg view-toggle" role="tablist" aria-label="Как считать колесо">
+        <button className={view === "roles" ? "active" : ""} onClick={() => setView("roles")}>
+          По ролям
+        </button>
+        <button className={view === "categories" ? "active" : ""} onClick={() => setView("categories")}>
+          По категориям
+        </button>
       </div>
 
       {error && <div className="error">{error}</div>}
@@ -56,16 +75,19 @@ export default function WheelPage({ userId }: { userId?: number }) {
           </svg>
 
           <ul className="list legend">
-            {colored.map((r) => (
-              <li key={r.role_id} className={r.sleeping ? "muted" : ""}>
-                <span className="dot" style={{ background: r.sleeping ? "transparent" : r.c, borderColor: r.c }} />
-                <span className="grow">{r.name}</span>
-                {r.sleeping ? (
+            {items.map((it) => (
+              <li key={it.key} className={it.sleeping ? "muted" : ""}>
+                <span className="dot" style={{ background: it.sleeping ? "transparent" : it.color, borderColor: it.color }} />
+                <span className="grow">
+                  {it.name}
+                  {it.hint && <span className="hint">{it.hint}</span>}
+                </span>
+                {it.sleeping ? (
                   <span className="small">нет времени</span>
                 ) : (
                   <>
-                    <span>{fmtMinutes(r.minutes)}</span>
-                    <span className="pct">{percent(r.share_of_tracked)}</span>
+                    <span>{fmtMinutes(it.minutes)}</span>
+                    <span className="pct">{percent(it.share)}</span>
                   </>
                 )}
               </li>
@@ -77,7 +99,7 @@ export default function WheelPage({ userId }: { userId?: number }) {
             {w.outside_wheel_minutes > 0 && (
               <div>На ролях на паузе или выключенных: {fmtMinutes(w.outside_wheel_minutes)}</div>
             )}
-            {colored.length === 0 && <div>Нет включённых ролей.</div>}
+            {items.length === 0 && <div>Нет включённых ролей.</div>}
           </div>
         </div>
       )}
