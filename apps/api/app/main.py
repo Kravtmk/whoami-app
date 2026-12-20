@@ -7,9 +7,9 @@ from fastapi import FastAPI
 from .config import get_settings
 from .logging import setup_logging
 from .metrics import ObservabilityMiddleware
-from .routers import auth, days, health, roles, wheel
+from .routers import auth, days, health, roles, telegram, wheel
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 def create_app() -> FastAPI:
@@ -27,6 +27,8 @@ def create_app() -> FastAPI:
     app.include_router(roles.router)
     app.include_router(days.router)
     app.include_router(wheel.router)
+    app.include_router(telegram.router)
+    app.include_router(telegram.bot)
 
     logging.getLogger("whoami").info(
         "api started", extra={"extra_fields": {"env": settings.app_env, "version": VERSION}}

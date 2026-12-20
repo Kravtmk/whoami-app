@@ -1,0 +1,84 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+BOT = {"X-Bot-Token": "test-bot-token-123"}
+
+
+@pytest.fixture(autouse=True)
+def bot_token(monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "bot_api_token", BOT["X-Bot-Token"])
+
+
+def link(client, headers, telegram_id=777):
+    code = client.post("/telegram/link-code", headers=headers).json()["code"]
+    return client.post("/bot/link", headers=BOT, json={"telegram_id": telegram_id, "code": code})
+
+
+def test_link_flow(client, papa):
+    r = link(client, papa)
+    assert r.status_code == 200
+    assert r.json()["name"] == "Папа"
+    assert client.get("/me", headers=papa).json()["telegram_linked"] is True
+
+    # бот получает токен и ходит в обычные ручки от имени человека
+    token = client.post("/bot/token", headers=BOT, json={"telegram_id": 777}).json()
+    as_bot = {"Authorization": f"Bearer {token['access_token']}"}
+    assert client.get("/me", headers=as_bot).json()["login"] == "papa"
+
+
+def test_code_is_single_use(client, papa):
+    code = client.post("/telegram/link-code", headers=papa).json()["code"]
+    body = {"telegram_id": 1, "code": code}
+    assert client.post("/bot/link", headers=BOT, json=body).status_code == 200
+    assert client.post("/bot/link", headers=BOT, json=body).status_code == 404
+
+
+def test_expired_code(client, papa):
+    from sqlalchemy.orm import Session
+
+    from app.db import get_engine
+    from app.models import TelegramLinkCode
+
+    code = client.post("/telegram/link-code", headers=papa).json()["code"]
+    with Session(get_engine()) as s:
+        s.get(TelegramLinkCode, code).expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        s.commit()
+    r = client.post("/bot/link", headers=BOT, json={"telegram_id": 5, "code": code})
+    assert r.status_code == 404
+
+
+def test_bot_endpoints_need_secret(client, papa):
+    assert client.post("/bot/token", json={"telegram_id": 1}).status_code == 401
+    bad = {"X-Bot-Token": "wrong"}
+    assert client.post("/bot/token", headers=bad, json={"telegram_id": 1}).status_code == 401
+
+
+def test_telegram_cannot_be_linked_twice(client, papa):
+    from tests.conftest import register
+
+    assert link(client, papa, 42).status_code == 200
+    mama = register(client, login="mama", household="Другая")
+    assert link(client, mama, 42).status_code == 409
+
+
+def test_unlink(client, papa):
+    link(client, papa)
+    assert client.delete("/telegram/link", headers=papa).status_code == 204
+    assert client.post("/bot/token", headers=BOT, json={"telegram_id": 777}).status_code == 404
+
+
+def test_reminders(client, papa, monkeypatch):
+    from app.routers import telegram
+
+    link(client, papa)
+    monkeypatch.setattr(telegram, "local_hour", lambda user: 21)
+    r = client.get("/bot/reminders?hour=21", headers=BOT).json()
+    assert r == [{"telegram_id": 777, "name": "Папа"}]
+
+    sleep_id = client.get("/roles", headers=papa).json()[0]["id"]
+    client.post("/days/today/segments", headers=papa, json={"role_id": sleep_id, "minutes": 60})
+    assert client.get("/bot/reminders?hour=21", headers=BOT).json() == []
+    assert client.get("/bot/reminders?hour=9", headers=BOT).json() == []

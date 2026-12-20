@@ -1,0 +1,75 @@
+"""Точка входа бота: long polling, одна реплика.
+
+Для 2+ реплик бота нужен webhook вместо polling: Telegram отдаёт обновления только одному
+получателю. Для семейного MVP одной реплики достаточно.
+"""
+
+import datetime as dt
+import logging
+
+from telegram import Update
+from telegram.ext import Application, ContextTypes
+
+from . import handlers
+from .api import Api
+from .config import get_settings
+from .health import State, start_health_server
+from .logging import setup_logging
+
+log = logging.getLogger("whoami.bot")
+
+
+async def check_api(ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    State.api_ok = await handlers.api(ctx).healthy()
+
+
+async def on_start(app: Application) -> None:
+    s = get_settings()
+    app.bot_data["api"] = Api(s.api_base_url, s.bot_api_token, s.api_timeout)
+    State.api_ok = await app.bot_data["api"].healthy()
+    State.polling = True
+    # меню команд заменяет то, что осталось от прежних ботов на этом токене
+    try:
+        await app.bot.set_my_commands(handlers.COMMAND_MENU)
+    except Exception:  # noqa: BLE001 — без меню бот всё равно работает
+        log.warning("set_my_commands failed")
+    jq = app.job_queue
+    jq.run_repeating(check_api, interval=30, first=30, name="api-check")
+    # Каждый час в :00 (UTC). API само решает, у кого сейчас местный час напоминания.
+    now = dt.datetime.now(dt.UTC)
+    next_hour = (now + dt.timedelta(hours=1)).replace(minute=0, second=5, microsecond=0)
+    jq.run_repeating(handlers.remind, interval=3600, first=next_hour, name="reminders")
+    log.info("bot started", extra={"extra_fields": {"api": s.api_base_url, "api_ok": State.api_ok}})
+
+
+async def on_stop(app: Application) -> None:
+    State.polling = False
+    await app.bot_data["api"].close()
+    log.info("bot stopped")
+
+
+async def on_error(update: object, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    log.error("handler error", exc_info=ctx.error)
+
+
+def main() -> None:
+    s = get_settings()
+    setup_logging(s.log_level)
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # не логировать URL с токеном бота
+    start_health_server(s.health_port)
+
+    app = (
+        Application.builder()
+        .token(s.telegram_bot_token)
+        .post_init(on_start)
+        .post_shutdown(on_stop)
+        .build()
+    )
+    handlers.register(app)
+    app.add_error_handler(on_error)
+    # run_polling сам ловит SIGTERM и корректно останавливается
+    app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=False)
+
+
+if __name__ == "__main__":
+    main()

@@ -38,11 +38,29 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://whoami:whoami@db:5432/whoami}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Бот поднимается только с профилем: docker compose --profile bot up -d
+  # (нужен TELEGRAM_BOT_TOKEN и BOT_API_TOKEN в .env)
+  bot:
+    build: ./apps/bot
+    profiles: ["bot"]
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
+      API_BASE_URL: http://api:8000
+      WEB_URL: ${WEB_URL:-http://localhost:8000/docs}
+      REMINDER_HOUR: ${REMINDER_HOUR:-21}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

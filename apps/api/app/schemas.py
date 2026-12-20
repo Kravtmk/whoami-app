@@ -1,6 +1,6 @@
 """Схемы запросов и ответов API."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 from zoneinfo import available_timezones
 
@@ -63,6 +63,30 @@ class HouseholdOut(BaseModel):
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"  # noqa: S105 — тип токена, не секрет
+
+
+class LinkCodeOut(BaseModel):
+    code: str
+    expires_at: datetime
+
+
+class BotLinkIn(BaseModel):
+    telegram_id: int
+    code: str = Field(min_length=4, max_length=8)
+
+
+class BotUserIn(BaseModel):
+    telegram_id: int
+
+
+class BotLinkOut(BaseModel):
+    user_id: int
+    name: str
+
+
+class ReminderOut(BaseModel):
+    telegram_id: int
+    name: str
 
 
 # --- роли ---

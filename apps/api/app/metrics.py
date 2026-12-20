@@ -85,3 +85,7 @@ USERS_REGISTERED = Counter(
     "whoami_users_created_total",
     "Созданные пользователи",
 )
+TELEGRAM_LINKED = Counter(
+    "whoami_telegram_linked_total",
+    "Привязки Telegram к аккаунтам",
+)

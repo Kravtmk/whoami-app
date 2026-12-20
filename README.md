@@ -12,7 +12,7 @@
 | Путь | Что это | Статус |
 | --- | --- | --- |
 | `apps/api` | FastAPI + PostgreSQL + Alembic | этап 1: семья, вход, роли, дни, колесо |
-| `apps/bot` | Telegram-бот | этап 2 |
+| `apps/bot` | Telegram-бот | этап 2: привязка, ввод времени, сводки, напоминание |
 | `apps/web` | React + nginx | этап 3 |
 | `deploy/` | Kubernetes, мониторинг, бэкапы, нагрузка | этапы 4–8 |
 
@@ -25,6 +25,12 @@ curl localhost:8000/readyz  # {"status":"ready","db":"ok"}
 ```
 
 Swagger: http://localhost:8000/docs
+
+С ботом (нужны `TELEGRAM_BOT_TOKEN` и `BOT_API_TOKEN` в `.env`):
+
+```bash
+docker compose --profile bot up -d --build
+```
 
 Разработка без Docker:
 
@@ -46,17 +52,20 @@ make lint test
 | POST/DELETE | `/days/{day}/segments` | факт времени; сумма за сутки не больше 1440 минут |
 | POST/DELETE | `/days/{day}/highlights` | что сегодня можно показать |
 | GET | `/wheel?period=day\|week\|month\|year&date=` | колесо по включённым ролям за период |
+| POST | `/telegram/link-code` | одноразовый код для команды боту `/link` |
+| DELETE | `/telegram/link` | отвязать Telegram |
+| POST/GET | `/bot/link`, `/bot/token`, `/bot/reminders` | служебные ручки бота, заголовок `X-Bot-Token` |
 
 Правила: у каждого свои роли, «Сон» создаётся сразу. Вносить время можно только себе.
 Члены одной семьи видят дни и колёса друг друга (`?user_id=`), чужие семьи не видны.
 
 ## Контракт сервисов
 
-Что каждый сервис гарантирует инфраструктуре:
+Что гарантирует api (контракт бота: `apps/bot/README.md`):
 
 | Требование | api |
 | --- | --- |
-| Конфиг только через переменные окружения | `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL`, `JWT_SECRET` (секрет) |
+| Конфиг только через переменные окружения | `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL`, `JWT_SECRET` и `BOT_API_TOKEN` (секреты) |
 | Liveness | `GET /healthz` → 200, базу не трогает |
 | Readiness | `GET /readyz` → 200, если база отвечает, иначе 503 |
 | Метрики Prometheus | `GET /metrics`: `whoami_http_requests_total`, `whoami_http_request_duration_seconds`, `whoami_segments_created_total{source}`, `whoami_minutes_logged_total{category}`, `whoami_users_created_total` |
@@ -70,7 +79,7 @@ make lint test
 
 0. Фундамент: каркас, пробы, метрики, compose ✅
 1. API: семья, пользователи, вход, роли, дни, колесо ✅
-2. Бот
+2. Бот ✅
 3. Веб
 4. Kubernetes
 5. Мониторинг

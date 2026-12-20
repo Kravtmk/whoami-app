@@ -33,10 +33,11 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def create_token(user_id: int) -> str:
+def create_token(user_id: int, ttl: timedelta | None = None) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
-    payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(days=settings.jwt_ttl_days)}
+    ttl = ttl or timedelta(days=settings.jwt_ttl_days)
+    payload = {"sub": str(user_id), "iat": now, "exp": now + ttl}
     return jwt.encode(payload, settings.jwt_secret, algorithm=_ALG)
 
 

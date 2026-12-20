@@ -152,3 +152,13 @@ class Highlight(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     day_log: Mapped[DayLog] = relationship(back_populates="highlights")
+
+
+class TelegramLinkCode(Base):
+    """Одноразовый код: человек получает его в вебе и отправляет боту командой /link."""
+
+    __tablename__ = "telegram_link_codes"
+
+    code: Mapped[str] = mapped_column(String(8), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

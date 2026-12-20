@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default=DEV_JWT_SECRET, min_length=16)
     jwt_ttl_days: int = Field(default=30, ge=1)
 
+    # Общий секрет между API и ботом. Пустой = служебные ручки /bot выключены.
+    bot_api_token: str = Field(default="", description="секрет для заголовка X-Bot-Token")
+    link_code_ttl_minutes: int = Field(default=10, ge=1)
+
     @model_validator(mode="after")
     def _secret_required_outside_local(self) -> "Settings":
         if self.app_env != "local" and self.jwt_secret == DEV_JWT_SECRET:
