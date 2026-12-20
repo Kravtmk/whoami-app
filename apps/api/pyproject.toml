@@ -1,0 +1,17 @@
+[project]
+name = "whoami-api"
+version = "0.1.0"
+description = "WhoAmI API: роли, дни и колесо жизни"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+ignore = ["S101"]  # assert в тестах
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
