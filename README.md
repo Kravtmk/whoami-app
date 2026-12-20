@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | `apps/api` | FastAPI + PostgreSQL + Alembic | этап 1: семья, вход, роли, дни, колесо |
 | `apps/bot` | Telegram-бот | этап 2: привязка, ввод времени, сводки, напоминание |
-| `apps/web` | React + nginx | этап 3 |
+| `apps/web` | React + nginx | этап 3: день, колесо, роли, семья, код для бота |
 | `deploy/` | Kubernetes, мониторинг, бэкапы, нагрузка | этапы 4–8 |
 
 ## Быстрый старт
@@ -24,7 +24,7 @@ docker compose up -d --build
 curl localhost:8000/readyz  # {"status":"ready","db":"ok"}
 ```
 
-Swagger: http://localhost:8000/docs
+Веб: http://localhost:8080 (порт `WEB_PORT`). Swagger: http://localhost:8000/docs
 
 С ботом (нужны `TELEGRAM_BOT_TOKEN` и `BOT_API_TOKEN` в `.env`):
 
@@ -37,6 +37,7 @@ docker compose --profile bot up -d --build
 ```bash
 make venv && . apps/api/.venv/bin/activate
 make lint test
+cd apps/web && npm ci && npm run dev   # веб на :5173, /api проксируется на :8000
 ```
 
 ## API (этап 1)
@@ -61,7 +62,7 @@ make lint test
 
 ## Контракт сервисов
 
-Что гарантирует api (контракт бота: `apps/bot/README.md`):
+Что гарантирует api (контракт бота: `apps/bot/README.md`, веба: `apps/web/README.md`):
 
 | Требование | api |
 | --- | --- |
@@ -80,7 +81,7 @@ make lint test
 0. Фундамент: каркас, пробы, метрики, compose ✅
 1. API: семья, пользователи, вход, роли, дни, колесо ✅
 2. Бот ✅
-3. Веб
+3. Веб ✅
 4. Kubernetes
 5. Мониторинг
 6. Бэкапы

@@ -46,6 +46,18 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Веб: статика + прокси /api на сервис api (как будет в k8s)
+  web:
+    build: ./apps/web
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Бот поднимается только с профилем: docker compose --profile bot up -d
   # (нужен TELEGRAM_BOT_TOKEN и BOT_API_TOKEN в .env)
   bot:
@@ -55,7 +67,7 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       BOT_API_TOKEN: ${BOT_API_TOKEN:-}
       API_BASE_URL: http://api:8000
-      WEB_URL: ${WEB_URL:-http://localhost:8000/docs}
+      WEB_URL: ${WEB_URL:-http://localhost:8080}
       REMINDER_HOUR: ${REMINDER_HOUR:-21}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:

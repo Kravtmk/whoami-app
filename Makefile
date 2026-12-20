@@ -1,6 +1,7 @@
 # Короткие команды для локальной работы и CI.
 API := apps/api
 BOT := apps/bot
+WEB := apps/web
 PY  ?= python3
 
 .PHONY: help venv lint fmt test up up-bot down logs migrate build
@@ -11,17 +12,20 @@ help:
 venv: ## создать venv с зависимостями для разработки (свой для api и bot)
 	cd $(API) && $(PY) -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 	cd $(BOT) && $(PY) -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+	cd $(WEB) && npm ci
 
 lint: ## ruff: линтер и проверка форматирования
 	cd $(API) && ruff check . && ruff format --check .
 	cd $(BOT) && ruff check . && ruff format --check .
+	cd $(WEB) && npm run lint
 
 fmt: ## отформатировать код
 	cd $(API) && ruff check --fix . && ruff format .
 
-test: ## тесты api и bot
+test: ## тесты api, bot и web
 	cd $(API) && .venv/bin/pytest -q
 	cd $(BOT) && .venv/bin/pytest -q
+	cd $(WEB) && npm test
 
 build: ## собрать образы
 	docker compose build

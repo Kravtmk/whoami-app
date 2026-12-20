@@ -1,0 +1,53 @@
+// Темы оформления: значения CSS-переменных лежат в styles.css (селектор [data-theme]).
+
+export interface Theme {
+  id: string;
+  name: string;
+  /** цвета для превью в переключателе: фон, карточка, акцент */
+  swatch: [string, string, string];
+}
+
+export const THEMES: Theme[] = [
+  { id: "auto", name: "Как в системе", swatch: ["#f4f2fb", "#1b1929", "#6a5ae0"] },
+  { id: "lavender", name: "Лаванда", swatch: ["#f4f2fb", "#ffffff", "#6a5ae0"] },
+  { id: "midnight", name: "Полночь", swatch: ["#0b1020", "#141b33", "#5ee6c9"] },
+  { id: "graphite", name: "Графит", swatch: ["#151515", "#1f1f1f", "#f5a524"] },
+  { id: "unicorn", name: "Единорог", swatch: ["#ffd3ea", "#b57cff", "#ff5fa2"] },
+  { id: "samurai", name: "Самурай", swatch: ["#0e0b0b", "#f3e9dc", "#d7263d"] },
+];
+
+const KEY = "whoami.theme";
+
+export function savedTheme(): string {
+  const t = localStorage.getItem(KEY);
+  return THEMES.some((x) => x.id === t) ? (t as string) : "auto";
+}
+
+function setTheme(id: string) {
+  const html = document.documentElement;
+  if (id === "auto") html.removeAttribute("data-theme");
+  else html.dataset.theme = id;
+  // цвет полосы браузера на телефоне под фон темы
+  const bg = getComputedStyle(html).getPropertyValue("--bg-solid").trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg || "#1f1d2b");
+}
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Применить тему. animate: плавное перетекание вместо резкой вспышки. */
+export function applyTheme(id: string, animate = false) {
+  localStorage.setItem(KEY, id);
+  if (!animate || reducedMotion()) {
+    setTheme(id);
+    return;
+  }
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (doc.startViewTransition) {
+    doc.startViewTransition(() => setTheme(id));
+    return;
+  }
+  const html = document.documentElement;
+  html.classList.add("theme-anim");
+  setTheme(id);
+  window.setTimeout(() => html.classList.remove("theme-anim"), 700);
+}
