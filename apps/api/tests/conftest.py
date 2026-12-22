@@ -21,7 +21,14 @@ def client():
         yield c
 
 
-def register(client, login="papa", password="secret-pass", household="Тестовая семья", name="Папа"):
+def register(
+    client,
+    login="papa",
+    password="secret-pass",
+    household="Тестовая семья",
+    name="Папа",
+    language="ru",
+):
     r = client.post(
         "/auth/register",
         json={
@@ -30,6 +37,7 @@ def register(client, login="papa", password="secret-pass", household="Тесто
             "login": login,
             "password": password,
             "timezone": "Europe/Berlin",
+            "language": language,
         },
     )
     assert r.status_code == 201, r.text

@@ -14,6 +14,7 @@ from . import handlers
 from .api import Api
 from .config import get_settings
 from .health import State, start_health_server
+from .i18n import DEFAULT_LANGUAGE, LANGUAGES
 from .logging import setup_logging
 
 log = logging.getLogger("whoami.bot")
@@ -30,7 +31,10 @@ async def on_start(app: Application) -> None:
     State.polling = True
     # меню команд заменяет то, что осталось от прежних ботов на этом токене
     try:
-        await app.bot.set_my_commands(handlers.COMMAND_MENU)
+        for code, t in LANGUAGES.items():
+            # меню на эталонном языке видят и те, чей язык Telegram нам незнаком
+            language_code = None if code == DEFAULT_LANGUAGE else code
+            await app.bot.set_my_commands(list(t.commands.items()), language_code=language_code)
     except Exception:  # noqa: BLE001 — без меню бот всё равно работает
         log.warning("set_my_commands failed")
     jq = app.job_queue

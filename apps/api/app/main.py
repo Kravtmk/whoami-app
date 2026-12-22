@@ -3,13 +3,15 @@
 import logging
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 
 from .config import get_settings
+from .i18n import Problem, problem_handler, validation_handler
 from .logging import setup_logging
 from .metrics import ObservabilityMiddleware
-from .routers import auth, days, health, roles, telegram, wheel
+from .routers import auth, days, health, profile, roles, telegram, tests, wheel
 
-VERSION = "0.3.0"
+VERSION = "0.8.0"
 
 
 def create_app() -> FastAPI:
@@ -22,11 +24,15 @@ def create_app() -> FastAPI:
         description="Кто я = включённые роли × доля времени × доказанные умения",
     )
     app.add_middleware(ObservabilityMiddleware)
+    app.add_exception_handler(Problem, problem_handler)
+    app.add_exception_handler(RequestValidationError, validation_handler)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(roles.router)
     app.include_router(days.router)
     app.include_router(wheel.router)
+    app.include_router(tests.router)
+    app.include_router(profile.router)
     app.include_router(telegram.router)
     app.include_router(telegram.bot)
 

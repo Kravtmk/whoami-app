@@ -65,5 +65,38 @@ async def test_error_detail_is_passed_to_user(api):
 async def test_network_error(api):
     respx.post(f"{BASE}/bot/link").mock(side_effect=httpx.ConnectError("boom"))
     with pytest.raises(ApiError) as exc:
-        await api.link(1, "123456")
+        await api.link(1, "123456", "en")
     assert exc.value.status == 0
+
+
+@respx.mock
+async def test_language_follows_the_account_and_is_cached(api):
+    respx.post(f"{BASE}/bot/token").mock(
+        return_value=httpx.Response(200, json={"access_token": "t"})
+    )
+    me = respx.get(f"{BASE}/me").mock(return_value=httpx.Response(200, json={"language": "it"}))
+    assert await api.language(1, "ru") == "it"
+    assert await api.language(1, "ru") == "it"
+    assert me.call_count == 1
+
+    respx.patch(f"{BASE}/me").mock(return_value=httpx.Response(200, json={"language": "en"}))
+    await api.set_language(1, "en")
+    assert await api.language(1, "ru") == "en"
+
+    # срок вышел, а API молчит: остаёмся на последнем известном
+    api._languages[1] = ("en", 0.0)
+    me.mock(side_effect=httpx.ConnectError("boom"))
+    assert await api.language(1, "ru") == "en"
+
+
+@respx.mock
+async def test_unlinked_person_gets_telegram_language(api):
+    respx.post(f"{BASE}/bot/token").mock(return_value=httpx.Response(404, json={"detail": "x"}))
+    assert await api.language(1, "it-IT") == "it"
+    assert await api.language(1, "de") == "en"
+    route = respx.post(f"{BASE}/bot/link").mock(
+        return_value=httpx.Response(200, json={"name": "Alex", "language": "ru"})
+    )
+    await api.link(1, "123456", "it")
+    assert route.calls[0].request.headers["Accept-Language"] == "it"
+    assert await api.language(1, "it") == "ru"

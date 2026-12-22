@@ -245,7 +245,7 @@ input:focus, select:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 input[type="date"] { min-width: 10em; flex-shrink: 0; }
-input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
+input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
 button { font: inherit; cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
 .primary {
@@ -262,6 +262,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   border: 1px solid var(--card-border); background: var(--card); color: var(--accent);
   box-shadow: var(--shadow);
 }
+.lang { width: auto; border-radius: 999px; padding: 8px 10px; background: var(--card); }
 .who { max-width: 40%; border-radius: 999px; padding: 8px 12px; background: var(--card); }
 code { background: var(--field); padding: 3px 8px; border-radius: 8px; font-size: 1.1em; font-weight: 600; }
 
@@ -325,3 +326,74 @@ code { background: var(--field); padding: 3px 8px; border-radius: 8px; font-size
 .row > input[type="date"] { flex: none; min-width: 10.5em; }
 .view-toggle { align-self: flex-start; }
 .hint { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+/* тесты */
+.back { align-self: flex-start; }
+.test-card {
+  display: flex; flex-direction: column; gap: 8px; width: 100%;
+  text-align: left; font: inherit; color: var(--text); cursor: pointer;
+}
+.test-card:hover { border-color: var(--accent); }
+.skills { margin-top: 10px; }
+.skills .grow { flex-basis: 260px; }
+.skills a { color: inherit; }
+.share { font-weight: 700; font-variant-numeric: tabular-nums; }
+.share-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 6px 0 4px; }
+.share-bar span { display: block; height: 100%; min-width: 3px; border-radius: 3px; }
+
+.skill-group { border-top: 1px solid var(--line); }
+.skill-group summary {
+  display: flex; align-items: center; gap: 10px; padding: 12px 0; color: var(--text); font-size: 1rem; list-style: none;
+}
+.skill-group summary::-webkit-details-marker { display: none; }
+.skill-group summary::after { content: "›"; color: var(--muted); font-size: 1.3rem; transition: transform 0.15s; }
+.skill-group[open] summary::after { transform: rotate(90deg); }
+.skill-group .skills { margin-top: 0; }
+
+/* категория роли: выглядит как подпись, меняется на месте */
+.category { font-size: 0.85rem; color: var(--muted); background: transparent; border-color: transparent; padding: 3px 4px; border-radius: 8px; cursor: pointer; }
+.category:hover { border-color: var(--line); }
+.category option { background: var(--card); color: var(--text); }
+
+/* длинное название категории обрезаем, чтобы не заезжало под кнопки */
+.list .grow:has(> .category) { min-width: 0; }
+select.category { max-width: 100%; text-overflow: ellipsis; }
+
+@media (max-width: 520px) {
+  .top { flex-wrap: wrap; gap: 8px 6px; }
+  .top .lang { padding: 8px 6px; }
+  .top .brand { white-space: nowrap; }
+  .top .who { order: 1; flex: 1 0 100%; max-width: 100%; }
+  .list li:has(.category) { flex-wrap: wrap; }
+  .list .grow:has(> .category) { flex-basis: calc(100% - 40px); }
+}
+
+/* профиль: фигура внутри колеса, рядом навыки */
+.profile { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.person svg { width: 100%; max-width: 340px; display: block; margin: 0 auto 12px; }
+.person .arc { stroke: var(--card); stroke-width: 1.5; }
+.person p, .profile .hint, .profile p { margin: 8px 0 0; }
+.who-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 0.9rem; }
+.who-list li { display: flex; align-items: center; gap: 6px; }
+.haze { transition: opacity 0.8s ease; }
+.puff { animation: drift 16s ease-in-out infinite alternate; }
+.puff.back { animation-direction: alternate-reverse; animation-duration: 21s; }
+@keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+.skill-mark { width: 5px; align-self: stretch; border-radius: 3px; flex: none; }
+.skill { font-weight: 600; }
+.skill .hint { font-weight: 400; }
+.skill.pale { font-weight: 400; }
+.skill.pale .skill-mark { opacity: 0.35; }
+.skill.pale > .grow, .skill.pale .share { color: var(--muted); }
+.figures { display: flex; gap: 12px; }
+.figure-pick {
+  flex: 1; max-width: 170px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px;
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--field); color: var(--text); font-size: 0.9rem;
+}
+.figure-pick svg { width: 100%; max-width: 110px; }
+.figure-pick.active { border-color: var(--accent); font-weight: 600; }
+.figure-pick .puff { animation: none; }
+@media (prefers-reduced-motion: reduce) { .puff { animation: none; } .haze { transition: none; } }
+@media (max-width: 620px) { .profile { grid-template-columns: 1fr; } }
+/* шесть вкладок на узком экране: ширина по тексту */
+@media (max-width: 520px) { .tab { flex: 1 1 auto; font-size: 0.8rem; padding: 10px 2px; } }

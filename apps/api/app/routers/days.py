@@ -3,11 +3,12 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Response, status
+from fastapi import APIRouter, Path, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from ..deps import DB, CurrentUser, ViewedUser
+from ..i18n import Problem
 from ..metrics import MINUTES_LOGGED, SEGMENTS_CREATED
 from ..models import DayLog, Highlight, RoleStatus, Segment, User
 from ..schemas import DayOut, HighlightIn, HighlightOut, SegmentIn, SegmentOut
@@ -25,9 +26,7 @@ def parse_day(raw: str, user: User) -> date:
     try:
         return date.fromisoformat(raw)
     except ValueError as exc:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Дата в формате YYYY-MM-DD или today"
-        ) from exc
+        raise Problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "bad_date") from exc
 
 
 def find_log(db: DB, user_id: int, day: date) -> DayLog | None:
@@ -84,15 +83,13 @@ def add_segment(day: DayParam, body: SegmentIn, user: CurrentUser, db: DB) -> Da
     d = parse_day(day, user)
     role = own_role(db, user.id, body.role_id)
     if role.status == RoleStatus.off:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Роль выключена: включи её, чтобы вносить время"
-        )
+        raise Problem(status.HTTP_409_CONFLICT, "role_is_off")
     # Блокируем строку дня, чтобы два параллельных запроса не перешли 1440 минут
     log = get_or_create_log(db, user.id, d)
     db.refresh(log, with_for_update=True)
     if day_tracked_minutes(db, log.id) + body.minutes > DAY_MINUTES:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "В сутках только 1440 минут")
+        raise Problem(status.HTTP_409_CONFLICT, "day_is_full")
     db.add(Segment(day_log_id=log.id, **body.model_dump()))
     db.commit()
     SEGMENTS_CREATED.labels(body.source.value).inc()
@@ -106,7 +103,7 @@ def delete_segment(day: DayParam, segment_id: int, user: CurrentUser, db: DB) ->
     d = parse_day(day, user)
     seg = db.get(Segment, segment_id)
     if seg is None or seg.day_log.user_id != user.id or seg.day_log.day != d:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Отрезок не найден")
+        raise Problem(status.HTTP_404_NOT_FOUND, "segment_not_found")
     db.delete(seg)
     db.commit()
     return Response(status_code=204)
@@ -129,7 +126,7 @@ def delete_highlight(day: DayParam, highlight_id: int, user: CurrentUser, db: DB
     d = parse_day(day, user)
     h = db.get(Highlight, highlight_id)
     if h is None or h.day_log.user_id != user.id or h.day_log.day != d:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Хайлайт не найден")
+        raise Problem(status.HTTP_404_NOT_FOUND, "highlight_not_found")
     db.delete(h)
     db.commit()
     return Response(status_code=204)

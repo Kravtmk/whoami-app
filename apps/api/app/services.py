@@ -6,14 +6,12 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .i18n import SLEEP_ROLE, Language
 from .models import DayLog, Role, RoleCategory, RoleStatus, Segment, User
 from .schemas import Period, WheelOut, WheelRole
 from .security import hash_password
 
 DAY_MINUTES = 24 * 60
-
-# Сон — отдельная роль; она есть у каждого с первого дня
-DEFAULT_ROLES = [("Сон", RoleCategory.body)]
 
 
 def create_user(
@@ -24,6 +22,7 @@ def create_user(
     password: str,
     name: str,
     timezone: str,
+    language: Language,
     is_admin: bool,
 ) -> User:
     user = User(
@@ -32,13 +31,23 @@ def create_user(
         password_hash=hash_password(password),
         name=name,
         timezone=timezone,
+        language=language,
         is_admin=is_admin,
     )
     db.add(user)
     db.flush()
-    for i, (role_name, category) in enumerate(DEFAULT_ROLES):
-        db.add(Role(user_id=user.id, name=role_name, category=category, sort=i))
+    # Сон — отдельная роль; она есть у каждого с первого дня
+    db.add(Role(user_id=user.id, name=SLEEP_ROLE[language], category=RoleCategory.sleep, sort=0))
     return user
+
+
+def change_language(db: Session, user: User, language: Language) -> None:
+    """Сменить язык и вместе с ним название роли «Сон», если человек её не переименовал."""
+    names = {r.name: r for r in db.scalars(select(Role).where(Role.user_id == user.id))}
+    sleep = names.get(SLEEP_ROLE[user.language])
+    if sleep and SLEEP_ROLE[language] not in names:
+        sleep.name = SLEEP_ROLE[language]
+    user.language = language
 
 
 def today_for(user: User) -> date:
@@ -80,6 +89,21 @@ def build_wheel(db: Session, user: User, period: Period, anchor: date) -> WheelO
     by_role = {role_id: int(minutes) for role_id, minutes in rows}
     tracked = sum(by_role.values())
 
+    # Колесо — это сутки. Дни без единой записи в него не входят: про них ничего не известно,
+    # и за месяц или год «Остальное» вытеснило бы все роли.
+    counted_days = 1
+    if period != "day":
+        counted_days = (
+            db.scalar(
+                select(func.count(func.distinct(DayLog.day)))
+                .join(Segment, Segment.day_log_id == DayLog.id)
+                .where(DayLog.user_id == user.id, DayLog.day >= start, DayLog.day <= end)
+            )
+            or 0
+        )
+    wheel_minutes = counted_days * DAY_MINUTES
+    rest = max(0, wheel_minutes - tracked)
+
     roles = db.scalars(select(Role).where(Role.user_id == user.id).order_by(Role.sort, Role.id))
     wheel_roles: list[WheelRole] = []
     inside = 0
@@ -95,6 +119,7 @@ def build_wheel(db: Session, user: User, period: Period, anchor: date) -> WheelO
                 category=role.category,
                 color=role.color,
                 minutes=minutes,
+                share=round(minutes / wheel_minutes, 4) if wheel_minutes else 0.0,
                 share_of_tracked=round(minutes / tracked, 4) if tracked else 0.0,
                 share_of_period=round(minutes / period_minutes, 4),
                 sleeping=minutes == 0,
@@ -110,6 +135,9 @@ def build_wheel(db: Session, user: User, period: Period, anchor: date) -> WheelO
         period_minutes=period_minutes,
         tracked_minutes=tracked,
         unaccounted_minutes=max(0, period_minutes - tracked),
+        counted_days=counted_days,
+        rest_minutes=rest,
+        rest_share=round(rest / wheel_minutes, 4) if wheel_minutes else 0.0,
         outside_wheel_minutes=tracked - inside,
         roles=wheel_roles,
     )

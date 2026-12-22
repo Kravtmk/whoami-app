@@ -64,10 +64,35 @@ def test_telegram_cannot_be_linked_twice(client, papa):
     assert link(client, mama, 42).status_code == 409
 
 
+def bot_headers(client, telegram_id=777):
+    token = client.post("/bot/token", headers=BOT, json={"telegram_id": telegram_id}).json()
+    return {"Authorization": f"Bearer {token['access_token']}"}
+
+
 def test_unlink(client, papa):
     link(client, papa)
+    as_bot = bot_headers(client)
+    assert client.get("/me", headers=as_bot).status_code == 200
     assert client.delete("/telegram/link", headers=papa).status_code == 204
+    # уже выданный боту токен перестаёт работать сразу, вход на сайте остаётся
+    assert client.get("/me", headers=as_bot).status_code == 401
+    assert client.get("/me", headers=papa).status_code == 200
     assert client.post("/bot/token", headers=BOT, json={"telegram_id": 777}).status_code == 404
+
+
+def test_old_bot_token_stops_when_another_telegram_is_linked(client, papa):
+    link(client, papa, 1)
+    old = bot_headers(client, 1)
+    link(client, papa, 2)
+    assert client.get("/me", headers=old).status_code == 401
+    assert client.get("/me", headers=bot_headers(client, 2)).status_code == 200
+
+
+def test_bot_can_unlink_itself(client, papa):
+    link(client, papa)
+    as_bot = bot_headers(client)
+    assert client.delete("/telegram/link", headers=as_bot).status_code == 204
+    assert client.get("/me", headers=papa).json()["telegram_linked"] is False
 
 
 def test_reminders(client, papa, monkeypatch):
@@ -76,7 +101,7 @@ def test_reminders(client, papa, monkeypatch):
     link(client, papa)
     monkeypatch.setattr(telegram, "local_hour", lambda user: 21)
     r = client.get("/bot/reminders?hour=21", headers=BOT).json()
-    assert r == [{"telegram_id": 777, "name": "Папа"}]
+    assert r == [{"telegram_id": 777, "name": "Папа", "language": "ru"}]
 
     sleep_id = client.get("/roles", headers=papa).json()[0]["id"]
     client.post("/days/today/segments", headers=papa, json={"role_id": sleep_id, "minutes": 60})

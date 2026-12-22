@@ -5,8 +5,11 @@ from typing import Literal
 from zoneinfo import available_timezones
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic_core import PydanticCustomError
 
-from .models import RoleCategory, RoleStatus, SegmentSource
+from .catalog import TestKind
+from .i18n import DEFAULT_LANGUAGE, Language
+from .models import Figure, RoleCategory, RoleStatus, SegmentSource, SkillStatus
 
 Login = Field(min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_.-]+$")
 Password = Field(min_length=8, max_length=128)
@@ -21,7 +24,7 @@ class _TZ(BaseModel):
     @classmethod
     def _known_tz(cls, v: str) -> str:
         if v not in available_timezones():
-            raise ValueError("неизвестный часовой пояс")
+            raise PydanticCustomError("unknown_timezone", "unknown time zone")
         return v
 
 
@@ -33,6 +36,7 @@ class RegisterIn(_TZ):
     name: str = Name
     login: str = Login
     password: str = Password
+    language: Language = DEFAULT_LANGUAGE
 
 
 class MemberIn(_TZ):
@@ -40,6 +44,11 @@ class MemberIn(_TZ):
     login: str = Login
     password: str = Password
     is_admin: bool = False
+    language: Language | None = Field(default=None, description="по умолчанию как у админа")
+
+
+class MePatch(BaseModel):
+    language: Language
 
 
 class UserOut(BaseModel):
@@ -49,6 +58,7 @@ class UserOut(BaseModel):
     name: str
     login: str
     timezone: str
+    language: Language
     is_admin: bool
     household_id: int
     telegram_linked: bool = False
@@ -82,11 +92,13 @@ class BotUserIn(BaseModel):
 class BotLinkOut(BaseModel):
     user_id: int
     name: str
+    language: Language
 
 
 class ReminderOut(BaseModel):
     telegram_id: int
     name: str
+    language: Language
 
 
 # --- роли ---
@@ -173,6 +185,7 @@ class WheelRole(BaseModel):
     category: RoleCategory
     color: str | None
     minutes: int
+    share: float = Field(description="доля в колесе: от 24 часов каждого учтённого дня, 0..1")
     share_of_tracked: float = Field(description="доля от всего внесённого времени, 0..1")
     share_of_period: float = Field(description="доля от всех минут периода, 0..1")
     sleeping: bool = Field(description="роль включена, но времени за период нет")
@@ -187,5 +200,77 @@ class WheelOut(BaseModel):
     period_minutes: int
     tracked_minutes: int
     unaccounted_minutes: int
+    counted_days: int = Field(description="дни с записями; для period=day всегда 1")
+    rest_minutes: int = Field(description="«Остальное»: 24 ч учтённых дней минус внесённое время")
+    rest_share: float = Field(description="доля «Остального» в колесе, 0..1")
     outside_wheel_minutes: int = Field(description="время на выключенных и paused ролях")
     roles: list[WheelRole]
+
+
+# --- тесты ---
+
+
+class AnswerIn(BaseModel):
+    status: SkillStatus | None = Field(description="null — убрать ответ, снова «неизвестно»")
+
+
+class SourceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    label: str
+    url: str
+
+
+class SkillItemOut(BaseModel):
+    id: str
+    title: str
+    share: float | None = Field(
+        description="% людей, которые это могут или делают; null — доля неизвестна"
+    )
+    source: SourceOut | None = Field(description="null — оценка, а не данные")
+    note: str
+    group: str = Field(description="подгруппа на экране; пусто — без подгруппы")
+    status: SkillStatus | None
+    updated_at: datetime | None
+
+
+class SkillTestOut(BaseModel):
+    id: str
+    title: str
+    category: RoleCategory
+    kind: TestKind
+    about: str
+    items: list[SkillItemOut]
+    best_proven: str | None = Field(description="id самого редкого проверенного навыка")
+    best_claimed: str | None = Field(
+        description="id навыка на словах, если он реже самого редкого проверенного"
+    )
+
+
+# --- профиль ---
+
+
+class ProfilePatch(BaseModel):
+    figure: Figure | None = None
+    skills_shared: bool | None = None
+
+
+class ProfileSkill(BaseModel):
+    test_id: str
+    test_title: str
+    category: RoleCategory
+    title: str
+    share: float | None
+    source: SourceOut | None = Field(description="null — оценка, а не данные")
+    status: SkillStatus
+
+
+class ProfileOut(BaseModel):
+    user_id: int
+    name: str
+    figure: Figure
+    clarity: float = Field(
+        description="насколько редкая дымка: 0 — почти ничего не известно, 1 — ясно"
+    )
+    skills_shared: bool
+    skills: list[ProfileSkill] | None = Field(description="null — человек не открыл навыки семье")

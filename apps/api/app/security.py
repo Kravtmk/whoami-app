@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import secrets
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -33,17 +34,25 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def create_token(user_id: int, ttl: timedelta | None = None) -> str:
+@dataclass(frozen=True)
+class TokenData:
+    user_id: int
+    telegram_id: int | None = None  # есть только у токенов бота
+
+
+def create_token(user_id: int, ttl: timedelta | None = None, telegram_id: int | None = None) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     ttl = ttl or timedelta(days=settings.jwt_ttl_days)
     payload = {"sub": str(user_id), "iat": now, "exp": now + ttl}
+    if telegram_id is not None:
+        payload["tg"] = telegram_id
     return jwt.encode(payload, settings.jwt_secret, algorithm=_ALG)
 
 
-def decode_token(token: str) -> int | None:
+def decode_token(token: str) -> TokenData | None:
     try:
         payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[_ALG])
-        return int(payload["sub"])
+        return TokenData(int(payload["sub"]), payload.get("tg"))
     except (jwt.PyJWTError, KeyError, ValueError):
         return None

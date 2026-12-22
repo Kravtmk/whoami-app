@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "./api";
+import { useI18n, type Dict } from "./i18n";
 
-/** Загрузка данных с повтором по reload(). Ошибка — текстом, без исключений. */
+/** Загрузка данных с повтором по reload() и при смене языка. Ошибка — текстом, без исключений. */
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
+  const { t, lang } = useI18n();
   const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   // deps передаёт вызывающий: fn пересоздаётся каждый рендер
-  const run = useCallback(fn, deps);
+  const run = useCallback(fn, [...deps, lang]);
 
   const reload = useCallback(async () => {
     setLoading(true);
     try {
       setData(await run());
-      setError("");
+      setError(null);
     } catch (e) {
-      setError(errorText(e));
+      setError(e);
     } finally {
       setLoading(false);
     }
@@ -25,9 +27,11 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
     void reload();
   }, [reload]);
 
-  return { data, setData, error, loading, reload };
+  return { data, setData, error: error ? errorText(t, error) : "", loading, reload };
 }
 
-export function errorText(e: unknown): string {
-  return e instanceof ApiError ? e.message : "Нет связи с сервером";
+export function errorText(t: Dict, e: unknown): string {
+  if (!(e instanceof ApiError)) return t.noConnection;
+  if (!e.message) return t.errorStatus(e.status);
+  return e.field ? `${t.fields[e.field] ?? e.field}: ${e.message}` : e.message;
 }

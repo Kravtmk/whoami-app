@@ -1,12 +1,23 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
-import { CATEGORY_LABEL, STATUS_LABEL, type Role, type RoleCategory, type RoleStatus } from "../types";
+import { useI18n } from "../i18n";
+import { CATEGORIES, type Role, type RoleCategory, type RoleStatus } from "../types";
 import { errorText, useAsync } from "../useAsync";
 import { colorFor } from "../wheel";
 
 const STATUSES: RoleStatus[] = ["on", "paused", "off"];
 
+function CategoryOptions() {
+  const { t } = useI18n();
+  return CATEGORIES.map((c) => (
+    <option key={c} value={c}>
+      {t.category[c]}
+    </option>
+  ));
+}
+
 export default function Roles() {
+  const { t } = useI18n();
   const { data: roles, setData, error, reload } = useAsync(() => api.roles(), []);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<RoleCategory>("other");
@@ -20,17 +31,17 @@ export default function Roles() {
       setName("");
       await reload();
     } catch (err) {
-      setMsg(errorText(err));
+      setMsg(errorText(t, err));
     }
   }
 
-  async function setStatus(r: Role, status: RoleStatus) {
+  async function patch(r: Role, change: { status: RoleStatus } | { category: RoleCategory }) {
     setMsg("");
     try {
-      const upd = await api.patchRole(r.id, { status });
+      const upd = await api.patchRole(r.id, change);
       setData((roles ?? []).map((x) => (x.id === r.id ? upd : x)));
     } catch (err) {
-      setMsg(errorText(err));
+      setMsg(errorText(t, err));
     }
   }
 
@@ -42,17 +53,17 @@ export default function Roles() {
     } catch (err) {
       setMsg(
         err instanceof ApiError && err.status === 409
-          ? `У роли «${r.name}» уже есть время. Её можно выключить, история сохранится.`
-          : errorText(err),
+          ? t.roles.hasTime(r.name)
+          : errorText(t, err),
       );
     }
   }
 
   return (
     <section className="stack">
-      <h2>Роли</h2>
+      <h2>{t.tabs.roles}</h2>
       <p className="muted small">
-        Вкл — роль в колесе. Пауза — время можно вносить, но в колесо не идёт. Выкл — сейчас не часть тебя.
+        {t.roles.about}
       </p>
       {error && <div className="error">{error}</div>}
       <div className="card">
@@ -61,32 +72,36 @@ export default function Roles() {
             <li key={r.id} className={r.status === "off" ? "muted" : ""}>
               <span className="dot" style={{ background: colorFor(r.color, i) }} />
               <span className="grow">
-                {r.name} <span className="muted small">{CATEGORY_LABEL[r.category]}</span>
+                {r.name}{" "}
+                <select
+                  className="category"
+                  value={r.category}
+                  onChange={(e) => void patch(r, { category: e.target.value as RoleCategory })}
+                  aria-label={t.roles.categoryOf(r.name)}
+                >
+                  <CategoryOptions />
+                </select>
               </span>
               <div className="seg small">
                 {STATUSES.map((s) => (
-                  <button key={s} className={r.status === s ? "active" : ""} onClick={() => void setStatus(r, s)}>
-                    {STATUS_LABEL[s]}
+                  <button key={s} className={r.status === s ? "active" : ""} onClick={() => void patch(r, { status: s })}>
+                    {t.status[s]}
                   </button>
                 ))}
               </div>
-              <button className="link" onClick={() => void remove(r)} aria-label={`Удалить ${r.name}`}>
+              <button className="link" onClick={() => void remove(r)} aria-label={t.roles.delete(r.name)}>
                 ✕
               </button>
             </li>
           ))}
         </ul>
         <form className="row wrap" onSubmit={add}>
-          <input placeholder="Новая роль: Папа, Разработчик, Бегун…" value={name} onChange={(e) => setName(e.target.value)} maxLength={50} />
-          <select value={category} onChange={(e) => setCategory(e.target.value as RoleCategory)} aria-label="Категория">
-            {Object.entries(CATEGORY_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
+          <input placeholder={t.roles.placeholder} value={name} onChange={(e) => setName(e.target.value)} maxLength={50} />
+          <select value={category} onChange={(e) => setCategory(e.target.value as RoleCategory)} aria-label={t.roles.category}>
+            <CategoryOptions />
           </select>
           <button className="primary" disabled={!name.trim()}>
-            Добавить
+            {t.add}
           </button>
         </form>
         {msg && <div className="error">{msg}</div>}

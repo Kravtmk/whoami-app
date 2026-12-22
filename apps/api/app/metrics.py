@@ -89,3 +89,8 @@ TELEGRAM_LINKED = Counter(
     "whoami_telegram_linked_total",
     "Привязки Telegram к аккаунтам",
 )
+TEST_ANSWERS = Counter(
+    "whoami_test_answers_total",
+    "Ответы в тестах",
+    ["test", "status"],
+)

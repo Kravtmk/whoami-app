@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { byGroup, fmtShare, groupSummary, resultLines } from "./skills";
+import { DICTS } from "./i18n";
+import type { SkillItem, SkillStatus, SkillTest } from "./types";
+
+const { ru, en } = DICTS;
+
+const item = (id: string, share: number | null, status: SkillStatus | null): SkillItem => ({
+  id, title: id, share, status, source: null, note: "", group: "", updated_at: null,
+});
+const test = (kind: SkillTest["kind"], items: SkillItem[], proven: string | null, claimed: string | null): SkillTest => ({
+  id: "t", title: "t", category: "body", kind, about: "", items, best_proven: proven, best_claimed: claimed,
+});
+
+describe("fmtShare", () => {
+  it("rounds, keeps digits below 1%", () => {
+    expect(fmtShare(ru, 46.2)).toBe("46%");
+    expect(fmtShare(ru, 0.35)).toBe("0,35%");
+    expect(fmtShare(en, 0.35)).toBe("0.35%");
+    expect(fmtShare(ru, 0.01)).toBe("0,01%");
+  });
+});
+
+describe("byGroup", () => {
+  it("keeps the file order", () => {
+    const items = [item("a", 1, null), { ...item("b", 1, null), group: "Бег" }, { ...item("c", 1, null), group: "Бег" }];
+    expect(byGroup(items).map((g) => [g.name, g.items.map((i) => i.id)])).toEqual([["", ["a"]], ["Бег", ["b", "c"]]]);
+    expect(byGroup([])).toEqual([]);
+  });
+});
+
+describe("groupSummary", () => {
+  it("shows the hardest proven step, then claimed", () => {
+    const a = item("a", 50, "proven");
+    const b = item("b", 10, "claimed");
+    expect(groupSummary(ru, "ladder", [a, b])).toEqual({ text: "Проверено: a", share: "≈\u00a050%" });
+    expect(groupSummary(ru, "ladder", [b])).toEqual({ text: "На словах: b", share: "≈\u00a010%" });
+    expect(groupSummary(ru, "ladder", [item("a", 50, "no")]).text).toBe("Пока нет");
+    expect(groupSummary(ru, "ladder", [item("a", 50, null)]).text).toBe("Пунктов: 1");
+    expect(groupSummary(ru, "checklist", [b, item("c", 1, "no")]).text).toBe("Да: 1 из 2");
+  });
+});
+
+describe("resultLines", () => {
+  it("is empty without answers", () => {
+    expect(resultLines(ru, test("ladder", [item("a", 50, null)], null, null))).toEqual([]);
+  });
+
+  it("separates proven and claimed", () => {
+    const t = test("ladder", [item("a", 50, "proven"), item("b", 10, "claimed")], "a", "b");
+    expect(resultLines(ru, t).map((l) => [l.label, l.text, l.share])).toEqual([
+      ["Проверено", "a", "≈\u00a050%"],
+      ["На словах", "b", "≈\u00a010%"],
+    ]);
+  });
+
+  it("says so when nothing is proven", () => {
+    const t = test("ladder", [item("a", 50, "no")], null, null);
+    expect(resultLines(ru, t)[0].text).toBe("пока ничего");
+  });
+
+  it("shows no share when it is unknown", () => {
+    const t = test("ladder", [item("a", null, "proven")], "a", null);
+    expect(resultLines(ru, t)[0]).toEqual({ label: "Проверено", text: "a", share: null });
+  });
+
+  it("has no proof on a scale", () => {
+    const t = test("scale", [item("a", 19, "claimed")], null, "a");
+    expect(resultLines(ru, t)).toEqual([{ label: "Да", text: "a", share: "≈\u00a019%" }]);
+    expect(groupSummary(ru, "scale", t.items)).toEqual({ text: "Да: a", share: "≈\u00a019%" });
+  });
+
+  it("counts a checklist only by answered items", () => {
+    const t = test("checklist", [item("a", 50, "claimed"), item("b", 50, "no"), item("c", 50, null)], null, null);
+    expect(resultLines(ru, t)[0].text).toBe("1 из 2 отвеченных");
+  });
+});

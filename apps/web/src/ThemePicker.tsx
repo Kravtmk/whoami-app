@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "./i18n";
 import { applyTheme, savedTheme, THEMES } from "./themes";
 
 export default function ThemePicker() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(savedTheme);
   const ref = useRef<HTMLDivElement>(null);
@@ -23,7 +25,7 @@ export default function ThemePicker() {
 
   return (
     <div className="theme-picker" ref={ref}>
-      <button className="icon-btn" onClick={() => setOpen(!open)} aria-label="Тема оформления" aria-expanded={open}>
+      <button className="icon-btn" onClick={() => setOpen(!open)} aria-label={t.theme} aria-expanded={open}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path
             fill="currentColor"
@@ -33,20 +35,20 @@ export default function ThemePicker() {
       </button>
       {open && (
         <div className="theme-menu" role="menu">
-          {THEMES.map((t) => (
+          {THEMES.map((theme) => (
             <button
-              key={t.id}
+              key={theme.id}
               role="menuitemradio"
-              aria-checked={t.id === current}
-              className={t.id === current ? "theme-item active" : "theme-item"}
-              onClick={() => pick(t.id)}
+              aria-checked={theme.id === current}
+              className={theme.id === current ? "theme-item active" : "theme-item"}
+              onClick={() => pick(theme.id)}
             >
               <span className="swatch" aria-hidden="true">
-                {t.swatch.map((c, i) => (
+                {theme.swatch.map((c, i) => (
                   <span key={i} style={{ background: c }} />
                 ))}
               </span>
-              {t.name}
+              {t.themes[theme.id]}
             </button>
           ))}
         </div>

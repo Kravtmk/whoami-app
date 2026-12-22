@@ -11,11 +11,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Header, Response, status
 from sqlalchemy import delete, func, select
 
 from ..config import get_settings
 from ..deps import DB, CurrentUser
+from ..i18n import Problem
 from ..metrics import TELEGRAM_LINKED
 from ..models import DayLog, Segment, TelegramLinkCode, User
 from ..schemas import BotLinkIn, BotLinkOut, BotUserIn, LinkCodeOut, ReminderOut, TokenOut
@@ -66,9 +67,9 @@ def unlink(user: CurrentUser, db: DB) -> Response:
 def require_bot(x_bot_token: Annotated[str | None, Header()] = None) -> None:
     expected = get_settings().bot_api_token
     if not expected:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "BOT_API_TOKEN не настроен")
+        raise Problem(status.HTTP_503_SERVICE_UNAVAILABLE, "bot_token_missing")
     if not x_bot_token or not hmac.compare_digest(x_bot_token, expected):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Неверный X-Bot-Token")
+        raise Problem(status.HTTP_401_UNAUTHORIZED, "bad_bot_token")
 
 
 bot = APIRouter(prefix="/bot", tags=["bot"], dependencies=[Depends(require_bot)])
@@ -78,19 +79,17 @@ bot = APIRouter(prefix="/bot", tags=["bot"], dependencies=[Depends(require_bot)]
 def bot_link(body: BotLinkIn, db: DB) -> BotLinkOut:
     link = db.get(TelegramLinkCode, body.code)
     if link is None or _aware(link.expires_at) < _utcnow():
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Код не найден или истёк")
+        raise Problem(status.HTTP_404_NOT_FOUND, "code_not_found")
     owner = db.scalar(select(User).where(User.telegram_id == body.telegram_id))
     if owner is not None and owner.id != link.user_id:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Этот Telegram уже привязан к другому аккаунту"
-        )
+        raise Problem(status.HTTP_409_CONFLICT, "telegram_taken")
     user = db.get(User, link.user_id)
     assert user is not None
     user.telegram_id = body.telegram_id
     db.delete(link)
     db.commit()
     TELEGRAM_LINKED.inc()
-    return BotLinkOut(user_id=user.id, name=user.name)
+    return BotLinkOut(user_id=user.id, name=user.name, language=user.language)
 
 
 @bot.post("/token", response_model=TokenOut)
@@ -98,8 +97,8 @@ def bot_token(body: BotUserIn, db: DB) -> TokenOut:
     """Короткий токен от имени привязанного человека."""
     user = db.scalar(select(User).where(User.telegram_id == body.telegram_id))
     if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Telegram не привязан")
-    return TokenOut(access_token=create_token(user.id, ttl=BOT_TOKEN_TTL))
+        raise Problem(status.HTTP_404_NOT_FOUND, "telegram_not_linked")
+    return TokenOut(access_token=create_token(user.id, BOT_TOKEN_TTL, body.telegram_id))
 
 
 @bot.get("/reminders", response_model=list[ReminderOut])
@@ -116,7 +115,9 @@ def reminders(db: DB, hour: int = 21) -> list[ReminderOut]:
             .where(DayLog.user_id == user.id, DayLog.day == today_for(user))
         )
         if not logged:
-            out.append(ReminderOut(telegram_id=user.telegram_id, name=user.name))
+            out.append(
+                ReminderOut(telegram_id=user.telegram_id, name=user.name, language=user.language)
+            )
     return out
 
 

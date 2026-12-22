@@ -1,6 +1,7 @@
 // Геометрия кольцевой диаграммы без библиотек.
 
-import { CATEGORY_COLOR, CATEGORY_LABEL, type RoleCategory, type WheelRole } from "./types";
+import type { Dict } from "./i18n";
+import { CATEGORIES, CATEGORY_COLOR, type Wheel, type WheelRole } from "./types";
 
 // Цвета ролей берутся из темы: переменные --c1..--c8 в styles.css.
 export const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--c${i + 1})`);
@@ -19,9 +20,12 @@ function point(cx: number, cy: number, r: number, angle: number): [number, numbe
   return [cx + r * Math.sin(angle), cy - r * Math.cos(angle)];
 }
 
-/** Дуги кольца от 12 часов по часовой стрелке. Нулевые доли пропускаются. */
-export function arcs(slices: Slice[], cx: number, cy: number, r: number, inner: number): Arc[] {
-  const total = slices.reduce((s, x) => s + x.value, 0);
+/**
+ * Дуги кольца от 12 часов по часовой стрелке. Нулевые доли пропускаются.
+ * full — сколько минут в полном круге; если дуг меньше, в кольце остаётся просвет.
+ */
+export function arcs(slices: Slice[], cx: number, cy: number, r: number, inner: number, full = 0): Arc[] {
+  const total = Math.max(full, slices.reduce((s, x) => s + x.value, 0));
   if (total <= 0) return [];
   const out: Arc[] = [];
   let a0 = 0;
@@ -66,31 +70,45 @@ export function byRoles(roles: WheelRole[]): WheelItem[] {
     key: `r${r.role_id}`,
     name: r.name,
     minutes: r.minutes,
-    share: r.share_of_tracked,
+    share: r.share,
     color: colorFor(r.color, i),
     sleeping: r.sleeping,
   }));
 }
 
 /** Сумма минут по категориям. Категория «спит», если ни у одной её роли нет времени. */
-export function byCategories(roles: WheelRole[]): WheelItem[] {
-  const total = roles.reduce((s, r) => s + r.minutes, 0);
-  const order = Object.keys(CATEGORY_LABEL) as RoleCategory[];
-  return order
+export function byCategories(t: Dict, roles: WheelRole[]): WheelItem[] {
+  return CATEGORIES
     .map((cat) => {
       const rs = roles.filter((r) => r.category === cat);
       const minutes = rs.reduce((s, r) => s + r.minutes, 0);
+      const names = rs.map((r) => r.name).join(", ");
       return {
         key: `c${cat}`,
-        name: CATEGORY_LABEL[cat],
+        name: t.category[cat],
         minutes,
-        share: total ? minutes / total : 0,
+        share: rs.reduce((s, r) => s + r.share, 0),
         color: CATEGORY_COLOR[cat],
         sleeping: rs.length > 0 && minutes === 0,
-        hint: rs.map((r) => r.name).join(", "),
+        // «Сон» под «Сон» не повторяем
+        hint: names === t.category[cat] ? undefined : names,
         count: rs.length,
       };
     })
     .filter((c) => c.count > 0)
     .map(({ count: _count, ...c }) => c);
+}
+
+/** Остаток суток. Это не роль: считается сам, поэтому серый и всегда последний. */
+export function restItem(t: Dict, w: Wheel): WheelItem | null {
+  if (w.rest_minutes <= 0) return null;
+  return {
+    key: "rest",
+    name: t.rest,
+    minutes: w.rest_minutes,
+    share: w.rest_share,
+    color: "color-mix(in srgb, var(--muted) 35%, transparent)",
+    sleeping: false,
+    hint: t.wheel.notLogged,
+  };
 }

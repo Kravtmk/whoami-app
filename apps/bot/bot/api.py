@@ -6,9 +6,11 @@ from typing import Any
 
 import httpx
 
+from .i18n import pick
 from .metrics import API_ERRORS
 
 TOKEN_REFRESH_BEFORE = 300  # секунд до истечения часового токена
+LANGUAGE_TTL = 60  # секунд: язык могли сменить на сайте
 
 
 class ApiError(Exception):
@@ -33,6 +35,7 @@ class Api:
         self._http = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=timeout)
         self._bot_headers = {"X-Bot-Token": bot_token}
         self._tokens: dict[int, _Token] = {}
+        self._languages: dict[int, tuple[str, float]] = {}  # язык и до какого времени верим
 
     async def close(self) -> None:
         await self._http.aclose()
@@ -44,7 +47,7 @@ class Api:
             r = await self._http.request(method, url, **kw)
         except httpx.HTTPError as exc:
             API_ERRORS.labels("network").inc()
-            raise ApiError(0, "API недоступно, попробуй чуть позже") from exc
+            raise ApiError(0, "network") from exc  # текст подставит handlers
         if r.status_code >= 400:
             API_ERRORS.labels(str(r.status_code)).inc()
             try:
@@ -66,7 +69,7 @@ class Api:
             )
         except ApiError as exc:
             if exc.status == 404:
-                raise NotLinked(404, "Telegram не привязан") from exc
+                raise NotLinked(404, "not linked") from exc
             raise
         self._tokens[telegram_id] = _Token(data["access_token"], time.time() + 3600)
         return data["access_token"]
@@ -96,14 +99,16 @@ class Api:
         except httpx.HTTPError:
             return False
 
-    async def link(self, telegram_id: int, code: str) -> dict:
+    async def link(self, telegram_id: int, code: str, language: str) -> dict:
         self._tokens.pop(telegram_id, None)
-        return await self._request(
+        res = await self._request(
             "POST",
             "/bot/link",
-            headers=self._bot_headers,
+            headers={**self._bot_headers, "Accept-Language": language},
             json={"telegram_id": telegram_id, "code": code},
         )
+        self._remember_language(telegram_id, res["language"])
+        return res
 
     async def reminders(self, hour: int) -> list[dict]:
         return await self._request(
@@ -115,8 +120,43 @@ class Api:
     async def me(self, tg: int) -> dict:
         return await self._as_user(tg, "GET", "/me")
 
+    def _remember_language(self, tg: int, language: str) -> str:
+        self._languages[tg] = (pick(language), time.time() + LANGUAGE_TTL)
+        return self._languages[tg][0]
+
+    async def language(self, tg: int, telegram_code: str | None) -> str:
+        """Язык аккаунта. Если аккаунта нет или API молчит — последний известный или из Telegram."""
+        known, until = self._languages.get(tg, (None, 0.0))
+        if known and until > time.time():
+            return known
+        try:
+            return self._remember_language(tg, (await self.me(tg))["language"])
+        except NotLinked:
+            self._languages.pop(tg, None)
+            return pick(telegram_code)
+        except ApiError:
+            return known or pick(telegram_code)
+
+    async def set_language(self, tg: int, language: str) -> None:
+        me = await self._as_user(tg, "PATCH", "/me", json={"language": language})
+        self._remember_language(tg, me["language"])
+
+    async def household(self, tg: int) -> dict:
+        return await self._as_user(tg, "GET", "/household")
+
+    async def unlink(self, tg: int) -> None:
+        """Выйти: отвязать этот Telegram от аккаунта."""
+        await self._as_user(tg, "DELETE", "/telegram/link")
+        self._tokens.pop(tg, None)
+
     async def roles(self, tg: int) -> list[dict]:
         return await self._as_user(tg, "GET", "/roles")
+
+    async def add_role(self, tg: int, name: str, category: str) -> dict:
+        return await self._as_user(tg, "POST", "/roles", json={"name": name, "category": category})
+
+    async def set_role_status(self, tg: int, role_id: int, status: str) -> dict:
+        return await self._as_user(tg, "PATCH", f"/roles/{role_id}", json={"status": status})
 
     async def day(self, tg: int, day: str = "today") -> dict:
         return await self._as_user(tg, "GET", f"/days/{day}")

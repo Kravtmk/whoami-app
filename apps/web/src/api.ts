@@ -1,6 +1,7 @@
 // Клиент API. В проде nginx проксирует /api на сервис api, в dev это делает vite.
 
-import type { Day, Highlight, Household, LinkCode, Period, Role, User, Wheel } from "./types";
+import { savedLang, type Lang } from "./i18n";
+import type { Day, Figure, Highlight, Household, LinkCode, Period, Profile, Role, SkillStatus, SkillTest, User, Wheel } from "./types";
 
 const BASE = "/api";
 const TOKEN_KEY = "whoami.token";
@@ -9,6 +10,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public field?: string,
   ) {
     super(message);
   }
@@ -25,20 +27,21 @@ export const token = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
-function detail(body: unknown, status: number): string {
+/** Текст ошибки сервера уже на языке человека. Пусто — покажем только номер (errorText). */
+function apiError(body: unknown, status: number): ApiError {
   const d = (body as { detail?: unknown } | null)?.detail;
-  if (typeof d === "string") return d;
+  if (typeof d === "string") return new ApiError(status, d);
   if (Array.isArray(d) && d.length) {
-    // ошибки валидации pydantic: берём первое сообщение
+    // ошибки проверки полей: берём первую
     const first = d[0] as { msg?: string; loc?: unknown[] };
     const field = first.loc?.[first.loc.length - 1];
-    return field ? `${field}: ${first.msg}` : (first.msg ?? `Ошибка ${status}`);
+    return new ApiError(status, first.msg ?? "", field === undefined ? undefined : String(field));
   }
-  return `Ошибка ${status}`;
+  return new ApiError(status, "");
 }
 
 async function request<T>(method: string, path: string, body?: unknown, form = false): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { "Accept-Language": savedLang() };
   const t = token.get();
   if (t) headers.Authorization = `Bearer ${t}`;
   let payload: BodyInit | undefined;
@@ -53,7 +56,7 @@ async function request<T>(method: string, path: string, body?: unknown, form = f
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401 && t) onUnauthorized();
-    throw new ApiError(res.status, detail(data, res.status));
+    throw apiError(data, res.status);
   }
   return data as T;
 }
@@ -74,10 +77,12 @@ export const api = {
     login: string;
     password: string;
     timezone: string;
+    language: Lang;
   }) => request<{ access_token: string }>("POST", "/auth/register", body),
   me: () => request<User>("GET", "/me"),
+  setLanguage: (language: Lang) => request<User>("PATCH", "/me", { language }),
   household: () => request<Household>("GET", "/household"),
-  addMember: (body: { name: string; login: string; password: string; timezone: string; is_admin: boolean }) =>
+  addMember: (body: { name: string; login: string; password: string; timezone: string; language: Lang; is_admin: boolean }) =>
     request<User>("POST", "/household/members", body),
 
   roles: () => request<Role[]>("GET", "/roles"),
@@ -94,6 +99,13 @@ export const api = {
 
   wheel: (period: Period, date?: string, userId?: number) =>
     request<Wheel>("GET", `/wheel${q({ period, date, user_id: userId })}`),
+
+  profile: (userId?: number) => request<Profile>("GET", `/profile${q({ user_id: userId })}`),
+  patchProfile: (body: { figure?: Figure; skills_shared?: boolean }) => request<Profile>("PATCH", "/profile", body),
+
+  tests: () => request<SkillTest[]>("GET", "/tests"),
+  answerTest: (testId: string, itemId: string, status: SkillStatus | null) =>
+    request<SkillTest>("PUT", `/tests/${testId}/items/${itemId}`, { status }),
 
   linkCode: () => request<LinkCode>("POST", "/telegram/link-code"),
   unlinkTelegram: () => request<void>("DELETE", "/telegram/link"),

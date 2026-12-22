@@ -17,19 +17,23 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
+from .i18n import DEFAULT_LANGUAGE, Language
 
 
 class RoleCategory(enum.StrEnum):
     work = "work"
     life = "life"
     body = "body"
+    sleep = "sleep"  # сон отдельно от тела, чтобы не смешивался со спортом
     home = "home"
-    growth = "growth"  # развитие: учёба, книги, курсы
+    growth = "growth"  # развитие: школа, учёба, книги, курсы
+    leisure = "leisure"  # досуг: игры, кино, хобби
     other = "other"
 
 
@@ -43,6 +47,13 @@ class SegmentSource(enum.StrEnum):
     web = "web"
     bot = "bot"
     api = "api"
+
+
+class Figure(enum.StrEnum):
+    """Фигура в профиле. Каждый выбирает сам, к полу и возрасту она не привязана."""
+
+    shadow = "shadow"  # чёрно-белый силуэт в дымке
+    samurai = "samurai"  # подросток-самурай
 
 
 def _enum(cls: type[enum.Enum], name: str) -> Enum:
@@ -71,7 +82,15 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     name: Mapped[str] = mapped_column(String(100))
     timezone: Mapped[str] = mapped_column(String(64), default="Europe/Berlin")
+    language: Mapped[Language] = mapped_column(
+        _enum(Language, "language"), default=DEFAULT_LANGUAGE, server_default=DEFAULT_LANGUAGE
+    )
     is_admin: Mapped[bool] = mapped_column(default=False)
+    figure: Mapped[Figure] = mapped_column(
+        _enum(Figure, "figure"), default=Figure.shadow, server_default=Figure.shadow
+    )
+    # Видит ли семья лучшие навыки в профиле. Пока человек сам не открыл — нет
+    skills_shared: Mapped[bool] = mapped_column(default=False, server_default=false())
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -153,6 +172,47 @@ class Highlight(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     day_log: Mapped[DayLog] = relationship(back_populates="highlights")
+
+
+class SkillStatus(enum.StrEnum):
+    no = "no"  # не могу / не делаю
+    claimed = "claimed"  # могу, на словах
+    proven = "proven"  # проверил делом
+
+
+class SkillAnswer(Base):
+    """Ответ на пункт теста из catalog.py. Нет строки — «неизвестно», это нормально."""
+
+    __tablename__ = "skill_answers"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    item_id: Mapped[str] = mapped_column(String(50), primary_key=True)
+    status: Mapped[SkillStatus] = mapped_column(_enum(SkillStatus, "skill_status"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class FamilyTest(Base):
+    """Не используется. Здесь остались тексты тестов, которые загружали, пока был импорт .md.
+
+    Таблицу можно удалить новой миграцией, когда эти тексты точно не нужны.
+    """
+
+    __tablename__ = "family_tests"
+
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), primary_key=True
+    )
+    test_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    body: Mapped[str] = mapped_column(Text)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class TelegramLinkCode(Base):

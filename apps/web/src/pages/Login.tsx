@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { api, ApiError } from "../api";
+import { api } from "../api";
+import { useI18n } from "../i18n";
+import LangPicker from "../LangPicker";
 import ThemePicker from "../ThemePicker";
+import { errorText } from "../useAsync";
 
 const guessTz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
 
 export default function Login({ onToken }: { onToken: (t: string) => void }) {
+  const { t, lang, setLang } = useI18n();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
@@ -21,10 +25,10 @@ export default function Login({ onToken }: { onToken: (t: string) => void }) {
       const res =
         mode === "login"
           ? await api.login(login, password)
-          : await api.register({ household_name: household, name, login, password, timezone: guessTz() });
+          : await api.register({ household_name: household, name, login, password, timezone: guessTz(), language: lang });
       onToken(res.access_token);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Нет связи с сервером");
+      setError(errorText(t, err));
     } finally {
       setBusy(false);
     }
@@ -36,29 +40,32 @@ export default function Login({ onToken }: { onToken: (t: string) => void }) {
         <div className="row between">
           <h1 className="brand">
             <span className="logo" aria-hidden="true" />
-            Кто Я
+            {t.appName}
           </h1>
-          <ThemePicker />
+          <div className="row">
+            <LangPicker onPick={setLang} />
+            <ThemePicker />
+          </div>
         </div>
-        <p className="muted">На что уходит твоё время по ролям. Без оценок.</p>
+        <p className="muted">{t.tagline}</p>
         {mode === "register" && (
           <>
             <label>
-              Название семьи
+              {t.login.household}
               <input value={household} onChange={(e) => setHousehold(e.target.value)} required />
             </label>
             <label>
-              Твоё имя
+              {t.login.name}
               <input value={name} onChange={(e) => setName(e.target.value)} required />
             </label>
           </>
         )}
         <label>
-          Логин
+          {t.login.login}
           <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" required />
         </label>
         <label>
-          Пароль
+          {t.login.password}
           <input
             type="password"
             value={password}
@@ -70,7 +77,7 @@ export default function Login({ onToken }: { onToken: (t: string) => void }) {
         </label>
         {error && <div className="error">{error}</div>}
         <button className="primary" disabled={busy}>
-          {mode === "login" ? "Войти" : "Создать семью"}
+          {mode === "login" ? t.login.signIn : t.login.create}
         </button>
         <button
           type="button"
@@ -80,7 +87,7 @@ export default function Login({ onToken }: { onToken: (t: string) => void }) {
             setError("");
           }}
         >
-          {mode === "login" ? "Новая семья? Регистрация" : "Уже есть аккаунт? Войти"}
+          {mode === "login" ? t.login.toRegister : t.login.toLogin}
         </button>
       </form>
     </div>

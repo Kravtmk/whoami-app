@@ -1,10 +1,11 @@
 """Роли: у каждого человека свои. Без целевых процентов: только вкл / пауза / выкл."""
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from ..deps import DB, CurrentUser, ViewedUser
+from ..i18n import Problem
 from ..models import Role, Segment
 from ..schemas import RoleIn, RoleOut, RolePatch
 
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/roles", tags=["roles"])
 def own_role(db: DB, user_id: int, role_id: int) -> Role:
     role = db.get(Role, role_id)
     if role is None or role.user_id != user_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Роль не найдена")
+        raise Problem(status.HTTP_404_NOT_FOUND, "role_not_found")
     return role
 
 
@@ -23,7 +24,7 @@ def _commit_or_conflict(db: DB) -> None:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Роль с таким именем уже есть") from exc
+        raise Problem(status.HTTP_409_CONFLICT, "role_name_taken") from exc
 
 
 @router.get("", response_model=list[RoleOut])
@@ -56,9 +57,9 @@ def delete_role(role_id: int, user: CurrentUser, db: DB) -> Response:
     """Удалить можно только роль без фактов времени. Иначе её выключают (status=off)."""
     role = own_role(db, user.id, role_id)
     if db.scalar(select(Segment.id).where(Segment.role_id == role.id).limit(1)):
-        raise HTTPException(
+        raise Problem(
             status.HTTP_409_CONFLICT,
-            "У роли есть внесённое время. Выключи её (status=off) вместо удаления",
+            "role_has_time",
         )
     db.delete(role)
     db.commit()

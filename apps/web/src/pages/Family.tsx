@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
+import { LANG_NAMES, LANGS, useI18n, type Lang } from "../i18n";
 import type { Household, LinkCode, User } from "../types";
 import { errorText } from "../useAsync";
 
@@ -10,10 +11,12 @@ interface Props {
 }
 
 export default function Family({ me, household, onChanged }: Props) {
+  const { t, lang } = useI18n();
   const [name, setName] = useState("");
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [language, setLanguage] = useState<Lang>(lang);
   const [msg, setMsg] = useState("");
   const [code, setCode] = useState<LinkCode | null>(null);
 
@@ -21,15 +24,15 @@ export default function Family({ me, household, onChanged }: Props) {
     e.preventDefault();
     setMsg("");
     try {
-      await api.addMember({ name, login, password, is_admin: isAdmin, timezone: me.timezone });
+      await api.addMember({ name, login, password, is_admin: isAdmin, timezone: me.timezone, language });
       setName("");
       setLogin("");
       setPassword("");
       setIsAdmin(false);
-      setMsg(`Готово. Логин для входа: ${login.toLowerCase()}`);
+      setMsg(t.family.done(login.toLowerCase()));
       await onChanged();
     } catch (err) {
-      setMsg(errorText(err));
+      setMsg(errorText(t, err));
     }
   }
 
@@ -38,7 +41,7 @@ export default function Family({ me, household, onChanged }: Props) {
     try {
       setCode(await api.linkCode());
     } catch (err) {
-      setMsg(errorText(err));
+      setMsg(errorText(t, err));
     }
   }
 
@@ -48,11 +51,11 @@ export default function Family({ me, household, onChanged }: Props) {
       setCode(null);
       await onChanged();
     } catch (err) {
-      setMsg(errorText(err));
+      setMsg(errorText(t, err));
     }
   }
 
-  const until = code && new Date(code.expires_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  const until = code && new Date(code.expires_at).toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" });
 
   return (
     <section className="stack">
@@ -62,10 +65,10 @@ export default function Family({ me, household, onChanged }: Props) {
           {household.members.map((m) => (
             <li key={m.id}>
               <span className="grow">
-                {m.name} {m.id === me.id && <span className="muted small">(я)</span>}
+                {m.name} {m.id === me.id && <span className="muted small">({t.me})</span>}
               </span>
               <span className="muted small">{m.login}</span>
-              {m.is_admin && <span className="badge">админ</span>}
+              {m.is_admin && <span className="badge">{t.family.admin}</span>}
               {m.telegram_linked && <span className="badge">Telegram</span>}
             </li>
           ))}
@@ -76,30 +79,30 @@ export default function Family({ me, household, onChanged }: Props) {
         <h3>Telegram</h3>
         {me.telegram_linked ? (
           <div className="row between">
-            <span>Бот привязан.</span>
+            <span>{t.family.botLinked}</span>
             <button className="link" onClick={() => void unlink()}>
-              Отвязать
+              {t.family.unlink}
             </button>
           </div>
         ) : code ? (
           <p>
-            Отправь боту <code>/link {code.code}</code>. Код действует до {until}.
+            {t.family.sendToBot} <code>/link {code.code}</code>. {t.family.codeUntil(until ?? "")}
           </p>
         ) : (
           <button className="primary" onClick={() => void getCode()}>
-            Получить код для бота
+            {t.family.getCode}
           </button>
         )}
       </div>
 
       {me.is_admin && (
         <form className="card stack" onSubmit={addMember}>
-          <h3>Добавить члена семьи</h3>
-          <p className="muted small">У каждого свой логин: свой день вносит сам, дни других может только смотреть.</p>
-          <input placeholder="Имя" value={name} onChange={(e) => setName(e.target.value)} required />
-          <input placeholder="Логин (латиница)" value={login} onChange={(e) => setLogin(e.target.value)} required />
+          <h3>{t.family.addMember}</h3>
+          <p className="muted small">{t.family.aboutMembers}</p>
+          <input placeholder={t.family.name} value={name} onChange={(e) => setName(e.target.value)} required />
+          <input placeholder={t.family.login} value={login} onChange={(e) => setLogin(e.target.value)} required />
           <input
-            placeholder="Пароль, от 8 символов"
+            placeholder={t.family.password}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -107,11 +110,18 @@ export default function Family({ me, household, onChanged }: Props) {
             minLength={8}
             required
           />
+          <select value={language} onChange={(e) => setLanguage(e.target.value as Lang)} aria-label={t.family.language}>
+            {LANGS.map((l) => (
+              <option key={l} value={l}>
+                {LANG_NAMES[l]}
+              </option>
+            ))}
+          </select>
           <label className="row">
             <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} />
-            Может добавлять людей
+            {t.family.canAdd}
           </label>
-          <button className="primary">Добавить</button>
+          <button className="primary">{t.add}</button>
         </form>
       )}
       {msg && <div className="note">{msg}</div>}

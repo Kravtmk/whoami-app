@@ -1,19 +1,20 @@
-// Темы оформления: значения CSS-переменных лежат в styles.css (селектор [data-theme]).
+// Темы оформления: названия в словарях i18n, значения CSS-переменных лежат в styles.css (селектор [data-theme]).
+
+import type { Dict } from "./i18n";
 
 export interface Theme {
-  id: string;
-  name: string;
+  id: keyof Dict["themes"];
   /** цвета для превью в переключателе: фон, карточка, акцент */
   swatch: [string, string, string];
 }
 
 export const THEMES: Theme[] = [
-  { id: "auto", name: "Как в системе", swatch: ["#f4f2fb", "#1b1929", "#6a5ae0"] },
-  { id: "lavender", name: "Лаванда", swatch: ["#f4f2fb", "#ffffff", "#6a5ae0"] },
-  { id: "midnight", name: "Полночь", swatch: ["#0b1020", "#141b33", "#5ee6c9"] },
-  { id: "graphite", name: "Графит", swatch: ["#151515", "#1f1f1f", "#f5a524"] },
-  { id: "unicorn", name: "Единорог", swatch: ["#ffd3ea", "#b57cff", "#ff5fa2"] },
-  { id: "samurai", name: "Самурай", swatch: ["#0e0b0b", "#f3e9dc", "#d7263d"] },
+  { id: "auto", swatch: ["#f4f2fb", "#1b1929", "#6a5ae0"] },
+  { id: "lavender", swatch: ["#f4f2fb", "#ffffff", "#6a5ae0"] },
+  { id: "midnight", swatch: ["#0b1020", "#141b33", "#5ee6c9"] },
+  { id: "graphite", swatch: ["#151515", "#1f1f1f", "#f5a524"] },
+  { id: "unicorn", swatch: ["#ffd3ea", "#b57cff", "#ff5fa2"] },
+  { id: "samurai", swatch: ["#0e0b0b", "#f3e9dc", "#d7263d"] },
 ];
 
 const KEY = "whoami.theme";
