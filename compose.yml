@@ -1,32 +1,102 @@
+# Локальный запуск: docker compose up --build
+# Для Kubernetes это не используется: там свои манифесты в deploy/.
+name: whoami
+
 services:
-  api:
-    build: ./backend
-    container_name: whoami-api
-    env_file:
-     - .env
-    ports:
-     - "${APP_PORT}:8000"
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-whoami}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-whoami}
+      POSTGRES_DB: ${POSTGRES_DB:-whoami}
     volumes:
-      - whoami_data:/data
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
-  bot:
-    build: ./bot
-    container_name: whoami-bot
-    env_file: .env
-    depends_on:
-      - api
-  
-  whoami-ai:
-    build: ./backend/ai-service
-    container_name: whoami-ai
-    env_file: .env
+  # Миграции: отдельный одноразовый шаг, как Job в Kubernetes
+  migrate:
+    build: ./apps/api
+    command: ["alembic", "upgrade", "head"]
     environment:
-     - GROQ_API_KEY=${GROQ_API_KEY}
-     - API_BASE_URL=http://api:8000
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://whoami:whoami@db:5432/whoami}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./apps/api
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://whoami:whoami@db:5432/whoami}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
+      # этим токеном api проверяет подпись Telegram, когда сайт открыт внутри бота
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
     ports:
-     - "8001:8001"
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
+
+  # Веб: статика + прокси /api на сервис api (как будет в k8s)
+  web:
+    build: ./apps/web
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    networks: [default, edge]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Бот поднимается только с профилем: docker compose --profile bot up -d
+  # (нужен TELEGRAM_BOT_TOKEN и BOT_API_TOKEN в .env)
+  bot:
+    build: ./apps/bot
+    profiles: ["bot"]
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
+      API_BASE_URL: http://api:8000
+      WEB_URL: ${WEB_URL:-http://localhost:8080}
+      REMINDER_HOUR: ${REMINDER_HOUR:-21}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Туннель Cloudflare: сайт из интернета без открытых портов на роутере.
+  # Только с профилем: docker compose --profile tunnel up -d (нужен TUNNEL_TOKEN в .env)
+  # Маршрут в Cloudflare ведёт на http://web:8080
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  # cloudflared видит только web: до базы и api напрямую ему не достать
+  edge:
 
 volumes:
-  whoami_data:
+  pgdata:

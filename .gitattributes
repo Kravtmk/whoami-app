@@ -1,0 +1,4 @@
+# Все текстовые файлы в репозитории с LF, иначе на Windows ломаются shell-скрипты и Docker
+* text=auto eol=lf
+*.png binary
+*.jpg binary
