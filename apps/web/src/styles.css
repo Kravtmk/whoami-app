@@ -236,11 +236,11 @@ h3 { font-size: 1rem; margin-bottom: 8px; }
 /* поля и кнопки */
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
 label.row { flex-direction: row; color: var(--text); }
-input, select {
+input, select, textarea {
   font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--field); color: var(--text); transition: border-color 0.15s, box-shadow 0.15s;
 }
-input:focus, select:focus {
+input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
@@ -263,7 +263,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   box-shadow: var(--shadow);
 }
 .lang { width: auto; border-radius: 999px; padding: 8px 10px; background: var(--card); }
-.who { max-width: 40%; border-radius: 999px; padding: 8px 12px; background: var(--card); }
+.who { max-width: 40%; display: flex; align-items: center; gap: 8px; }
+.who select { flex: 1; min-width: 0; border-radius: 999px; padding: 8px 12px; background: var(--card); }
 code { background: var(--field); padding: 3px 8px; border-radius: 8px; font-size: 1.1em; font-weight: 600; }
 
 /* чипы */
@@ -395,5 +396,103 @@ select.category { max-width: 100%; text-overflow: ellipsis; }
 .figure-pick .puff { animation: none; }
 @media (prefers-reduced-motion: reduce) { .puff { animation: none; } .haze { transition: none; } }
 @media (max-width: 620px) { .profile { grid-template-columns: 1fr; } }
-/* шесть вкладок на узком экране: ширина по тексту */
-@media (max-width: 520px) { .tab { flex: 1 1 auto; font-size: 0.8rem; padding: 10px 2px; } }
+/* семь вкладок в одну строку телефона не входят: две строки, ширина по тексту */
+@media (max-width: 520px) {
+  .tabs { flex-wrap: wrap; border-radius: 24px; }
+  .tab { flex: 1 1 auto; font-size: 0.85rem; padding: 7px 8px; }
+}
+
+/* аватарка: фото или первая буква имени */
+.avatar {
+  width: 36px; height: 36px; flex: none; display: grid; place-items: center; overflow: hidden;
+  border-radius: 50%; color: #fff; font-weight: 700; user-select: none;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.big { width: 76px; height: 76px; font-size: 1.9rem; }
+.wrap-row { flex-wrap: wrap; }
+.wrap-row .link { padding-left: 0; font-size: 0.9rem; }
+.file-link { display: inline-block; position: relative; cursor: pointer; border-radius: 6px; }
+.file-link input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.file-link:focus-within { outline: 2px solid var(--accent); }
+.crop canvas {
+  width: 100%; max-width: 280px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%;
+  cursor: grab; touch-action: none;
+}
+.crop input { padding: 0; width: 100%; accent-color: var(--accent); }
+
+/* идеал роли */
+.ideal-input { flex-direction: row; align-items: center; }
+.ideal-input input { width: 3.4em; padding: 5px 6px; text-align: right; border-radius: 9px; }
+
+/* достижения */
+textarea { resize: vertical; }
+.dates > label { flex: 1; min-width: 0; }
+.dates input, .dates select { width: 100%; }
+.trophy { display: flex; gap: 14px; align-items: flex-start; overflow-wrap: anywhere; }
+.trophy p { margin: 8px 0 0; white-space: pre-line; }
+.trophy .link { padding-left: 0; margin-right: 10px; }
+.cup { width: 44px; flex: none; }
+.photo { display: block; max-width: 100%; max-height: 420px; border-radius: 12px; margin: 10px 0 4px; }
+
+/* то, что нельзя вернуть */
+.danger {
+  align-self: flex-start; background: none; color: var(--error); font-weight: 600;
+  border: 1.5px solid var(--error); border-radius: 12px; padding: 9px 16px;
+}
+.stack > p { margin: 0; }
+
+/* лист А4 */
+.sheet { display: flex; flex-direction: column; gap: 18px; }
+.sheet header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sheet-top { display: grid; grid-template-columns: 230px 1fr; gap: 24px; align-items: center; }
+.sheet-top svg { width: 100%; max-width: 230px; margin: 0 auto; display: block; }
+.sheet .arc { stroke: var(--card); stroke-width: 1.5; }
+.ideal-row { display: grid; grid-template-columns: 12px 1fr 3.2em 3.2em; gap: 0 8px; align-items: center; font-size: 0.88rem; margin-bottom: 7px; }
+.ideal-row > :nth-child(n + 3) { text-align: right; font-variant-numeric: tabular-nums; }
+.ideal-row.small { grid-template-columns: 1fr 3.2em 3.2em; margin-bottom: 2px; font-size: 0.75rem; }
+.ideal-row.small > :nth-child(2) { text-align: right; }
+.ideal-bar { grid-column: 2 / -1; position: relative; height: 6px; border-radius: 3px; background: var(--line); }
+.ideal-bar span { display: block; height: 100%; border-radius: 3px; }
+.ideal-bar i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); }
+.week { display: grid; grid-template-columns: 4.6em 1.5fr 1fr; gap: 10px; align-items: center; font-size: 0.75rem; padding: 4px 0; }
+.week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.week-start { white-space: nowrap; }
+.week-head { text-align: center; }
+.week-head > :last-child { text-align: left; }
+.strip { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.strip span { height: 100%; }
+.strip.future { background: none; border: 1px dashed var(--line); }
+.events { min-width: 0; overflow-wrap: anywhere; }
+.events > span + span { margin-left: 4px; }
+.sheet-skills { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; font-size: 0.85rem; }
+.sheet-skills li { display: flex; gap: 8px; align-items: center; min-width: 0; }
+@media screen and (max-width: 620px) {
+  .sheet-top, .sheet-skills { grid-template-columns: 1fr; }
+  .week { grid-template-columns: 4.4em 1fr; gap: 3px 6px; }
+  .week-head > :last-child, .events:empty { display: none; }
+  .events { grid-column: 2; }
+}
+
+/* печать: всегда светлая, без фона, меню и кнопок; лист занимает одну страницу А4 */
+@page { size: A4 portrait; margin: 10mm; }
+@media print {
+  :root:root:root {
+    --bg: #fff; --bg-solid: #fff; --card: #fff; --text: #1f1d2b; --muted: #5d5a6e; --line: #e6e3ef;
+    --c1: #7c6cf0; --c2: #2bb3a3; --c3: #f0a43c; --c4: #e0607e;
+    --c5: #4f9de8; --c6: #9bc53d; --c7: #b07cd8; --c8: #e8835a;
+    color-scheme: light;
+  }
+  body::before, body::after, .top, .tabs, .no-print { display: none !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .app { max-width: none; padding: 0; }
+  .card { border: 0; box-shadow: none; padding: 0; animation: none; }
+  .sheet { gap: 5mm; font-size: 10pt; }
+  .sheet-top { grid-template-columns: 58mm 1fr; }
+  .ideal-row { font-size: 9pt; margin-bottom: 1.2mm; }
+  .week { font-size: 7.5pt; padding: 0.9mm 0; min-height: 9mm; }
+  /* длинные события не должны вытолкнуть навыки на вторую страницу */
+  .events { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .week-head { min-height: 0; }
+  .sheet-skills { font-size: 8.5pt; gap: 1.5mm 6mm; }
+  .sheet-skills .hint { font-size: 7pt; margin: 0; }
+}

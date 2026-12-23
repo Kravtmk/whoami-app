@@ -27,6 +27,7 @@ def button(text: str) -> str | None:
             t.btn_log: "log",
             t.btn_today: "today",
             t.btn_week: "week",
+            t.btn_tests: "tests",
             t.btn_roles: "roles",
             t.btn_account: "account",
         }
@@ -76,6 +77,7 @@ def start_linked(t: Texts, me: dict) -> str:
         log=t.btn_log,
         today=t.btn_today,
         week=t.btn_week,
+        tests=t.btn_tests,
         roles=t.btn_roles,
         account_btn=t.btn_account,
     )

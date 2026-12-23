@@ -1,47 +1,75 @@
 # Reddito
 
-Confronto con tutto il mondo. I prezzi cambiano da paese a paese, quindi qui il dollaro è convenzionale: ovunque compra quanto un dollaro normale negli USA. La nota di ogni gradino lo converte in valuta locale ai prezzi del 2025.
+In ogni parte scegli un solo gruppo, il tuo. I gruppi non si sovrappongono e insieme fanno il 100%. Per la prima parte somma i redditi di tutta la famiglia e dividi per il numero di persone, bambini compresi. La seconda parte confronta solo gli adulti sopra i 20 anni, compreso chi non guadagna: conta stipendio, pensione, attività e altri redditi prima delle tasse. La fonte divide il reddito di una coppia in parti uguali, quindi se vivi in coppia è più preciso prendere metà del reddito comune. Conta anche soldi che le persone non vedono in mano, come gli utili non distribuiti delle aziende, quindi le quote dei redditi alti sono maggiori che nella prima parte. I prezzi cambiano da paese a paese, quindi qui il dollaro è convenzionale: ovunque compra quanto un dollaro normale negli USA. Le note lo convertono in valuta locale ai prezzi del 2025.
 
-## Reddito familiare a persona, dopo le tasse
+## Reddito per una persona della famiglia, dopo le tasse
 
-- Da 110 $ al mese a persona ^income-home-110
-  - source: Our World in Data, mondo, 2024
-  - note: 9 su 10. Sono ≈ 79 € in Germania, 3.400 ₽ in Russia, 1.300 ₴ in Ucraina, 380 ¥ in Cina, 35.000 ₦ in Nigeria. Nella fonte: 3 $ al giorno a prezzi 2021
-- Da 180 $ al mese a persona ^income-home-180
-  - source: Our World in Data, mondo, 2024
-  - note: 3 su 4. Sono ≈ 130 € in Germania, 5.500 ₽ in Russia, 2.100 ₴ in Ucraina, 620 ¥ in Cina, 57.000 ₦ in Nigeria. Nella fonte: 5 $ al giorno a prezzi 2021
-- Da 360 $ al mese a persona ^income-home-360
-  - source: Our World in Data, mondo, 2024
-  - note: 1 su 2,1. Sono ≈ 260 € in Germania, 11.000 ₽ in Russia, 4.300 ₴ in Ucraina, 1.200 ¥ in Cina, 110.000 ₦ in Nigeria. Nella fonte: 10 $ al giorno a prezzi 2021
-- Da 720 $ al mese a persona ^income-home-720
-  - note: 1 su 3,6. Sono ≈ 520 € in Germania, 22.000 ₽ in Russia, 8.500 ₴ in Ucraina, 2.500 ¥ in Cina, 230.000 ₦ in Nigeria
-- Da 1.100 $ al mese a persona ^income-home-1100
-  - source: Our World in Data, mondo, 2024
-  - note: 1 su 5,3. Sono ≈ 790 € in Germania, 34.000 ₽ in Russia, 13.000 ₴ in Ucraina, 3.800 ¥ in Cina, 350.000 ₦ in Nigeria. Nella fonte: 30 $ al giorno a prezzi 2021
-- Da 1.800 $ al mese a persona ^income-home-1800
-  - note: 1 su 11. Sono ≈ 1.300 € in Germania, 55.000 ₽ in Russia, 21.000 ₴ in Ucraina, 6.200 ¥ in Cina, 570.000 ₦ in Nigeria
-- Da 3.600 $ al mese a persona ^income-home-3600
-  - note: 1 su 40. Sono ≈ 2.600 € in Germania, 110.000 ₽ in Russia, 43.000 ₴ in Ucraina, 12.000 ¥ in Cina, 1.100.000 ₦ in Nigeria
-- Da 7.200 $ al mese a persona ^income-home-7200
-  - note: 1 su 200. Sono ≈ 5.200 € in Germania, 220.000 ₽ in Russia, 85.000 ₴ in Ucraina, 25.000 ¥ in Cina, 2.300.000 ₦ in Nigeria
-- Da 18.000 $ al mese a persona ^income-home-18000
-  - note: 1 su 2.000. Sono ≈ 13.000 € in Germania, 550.000 ₽ in Russia, 210.000 ₴ in Ucraina, 62.000 ¥ in Cina, 5.700.000 ₦ in Nigeria
+- Meno di 50 $ al mese ^income-home-0-50
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono meno di 36 € in Germania, meno di 1.500 ₽ in Russia, meno di 590 ₴ in Ucraina, meno di 170 ¥ in Cina, meno di 16.000 ₦ in Nigeria. Nella fonte: meno di 1,38 $ al giorno a prezzi 2021
+- 50–100 $ al mese ^income-home-50-100
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 36–72 € in Germania, 1.500–3.100 ₽ in Russia, 590–1.200 ₴ in Ucraina, 170–350 ¥ in Cina, 16.000–32.000 ₦ in Nigeria. Nella fonte: 1,38–2,77 $ al giorno a prezzi 2021
+- 100–200 $ al mese ^income-home-100-200
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 72–140 € in Germania, 3.100–6.200 ₽ in Russia, 1.200–2.400 ₴ in Ucraina, 350–690 ¥ in Cina, 32.000–64.000 ₦ in Nigeria. Nella fonte: 2,77–5,53 $ al giorno a prezzi 2021
+- 200–300 $ al mese ^income-home-200-300
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 140–220 € in Germania, 6.200–9.200 ₽ in Russia, 2.400–3.600 ₴ in Ucraina, 690–1.000 ¥ in Cina, 64.000–95.000 ₦ in Nigeria. Nella fonte: 5,53–8,30 $ al giorno a prezzi 2021
+- 300–400 $ al mese ^income-home-300-400
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 220–290 € in Germania, 9.200–12.000 ₽ in Russia, 3.600–4.700 ₴ in Ucraina, 1.000–1.400 ¥ in Cina, 95.000–130.000 ₦ in Nigeria. Nella fonte: 8,30–11,07 $ al giorno a prezzi 2021
+- 400–500 $ al mese ^income-home-400-500
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 290–360 € in Germania, 12.000–15.000 ₽ in Russia, 4.700–5.900 ₴ in Ucraina, 1.400–1.700 ¥ in Cina, 130.000–160.000 ₦ in Nigeria. Nella fonte: 11,07–13,84 $ al giorno a prezzi 2021
+- 500–1.000 $ al mese ^income-home-500-1000
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 360–720 € in Germania, 15.000–31.000 ₽ in Russia, 5.900–12.000 ₴ in Ucraina, 1.700–3.500 ¥ in Cina, 160.000–320.000 ₦ in Nigeria. Nella fonte: 13,84–27,67 $ al giorno a prezzi 2021
+- 1.000–2.000 $ al mese ^income-home-1000-2000
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 720–1.400 € in Germania, 31.000–62.000 ₽ in Russia, 12.000–24.000 ₴ in Ucraina, 3.500–6.900 ¥ in Cina, 320.000–640.000 ₦ in Nigeria. Nella fonte: 27,67–55,35 $ al giorno a prezzi 2021
+- 2.000–5.000 $ al mese ^income-home-2000-5000
+  - source: Banca Mondiale, mondo, 2024
+  - note: Sono ≈ 1.400–3.600 € in Germania, 62.000–150.000 ₽ in Russia, 24.000–59.000 ₴ in Ucraina, 6.900–17.000 ¥ in Cina, 640.000–1.600.000 ₦ in Nigeria. Nella fonte: 55,35–138,37 $ al giorno a prezzi 2021
+- Più di 5.000 $ al mese ^income-home-5000-up
+  - source: Banca Mondiale, mondo, 2024
+  - note: I sondaggi colgono male i ricchi, la quota reale può essere più alta. Sono più di 3.600 € in Germania, più di 150.000 ₽ in Russia, più di 59.000 ₴ in Ucraina, più di 17.000 ¥ in Cina, più di 1.600.000 ₦ in Nigeria. Nella fonte: più di 138,37 $ al giorno a prezzi 2021
 
-## Il mio reddito prima delle tasse, ai prezzi dell’eurozona
+## Il mio reddito personale prima delle tasse
 
-- Da 1.000 € al mese ^income-own-1000
-  - note: 1 su 2. Sono ≈ 1.400 $ negli USA, 43.000 ₽ in Russia, 16.000 ₴ in Ucraina, 4.800 ¥ in Cina, 440.000 ₦ in Nigeria
-- Da 1.700 € al mese ^income-own-1700
-  - note: 1 su 2,8. Sono ≈ 2.400 $ negli USA, 73.000 ₽ in Russia, 28.000 ₴ in Ucraina, 8.200 ¥ in Cina, 750.000 ₦ in Nigeria
-- Da 3.000 € al mese ^income-own-3000
-  - note: 1 su 4,8. Sono ≈ 4.200 $ negli USA, 130.000 ₽ in Russia, 49.000 ₴ in Ucraina, 14.000 ¥ in Cina, 1.300.000 ₦ in Nigeria
-- Da 5.500 € al mese ^income-own-5500
-  - source: Rapporto sulla disuguaglianza mondiale, 2025
-  - note: 1 su 10. Sono ≈ 7.600 $ negli USA, 240.000 ₽ in Russia, 91.000 ₴ in Ucraina, 26.000 ¥ in Cina, 2.400.000 ₦ in Nigeria. Nella fonte: 65.500 € all’anno
-- Da 10.000 € al mese ^income-own-10000
-  - note: 1 su 25. Sono ≈ 14.000 $ negli USA, 430.000 ₽ in Russia, 160.000 ₴ in Ucraina, 48.000 ¥ in Cina, 4.400.000 ₦ in Nigeria
-- Da 21.000 € al mese ^income-own-21000
-  - source: Rapporto sulla disuguaglianza mondiale, 2025
-  - note: 1 su 100. Sono ≈ 29.000 $ negli USA, 900.000 ₽ in Russia, 350.000 ₴ in Ucraina, 100.000 ¥ in Cina, 9.300.000 ₦ in Nigeria. Nella fonte: 250.300 € all’anno
-- Da 75.000 € al mese ^income-own-75000
-  - note: 1 su 1.000. Sono ≈ 100.000 $ negli USA, 3.200.000 ₽ in Russia, 1.200.000 ₴ in Ucraina, 360.000 ¥ in Cina, 33.000.000 ₦ in Nigeria
+- Meno di 50 $ al mese ^income-own-0-50
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Qui rientrano anche gli adulti senza un reddito proprio e chi è in perdita. Sono meno di 36 € in Germania, meno di 1.500 ₽ in Russia, meno di 590 ₴ in Ucraina, meno di 170 ¥ in Cina, meno di 16.000 ₦ in Nigeria. Nella fonte: meno di 600 $ all’anno a prezzi 2025
+- 50–100 $ al mese ^income-own-50-100
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 36–72 € in Germania, 1.500–3.100 ₽ in Russia, 590–1.200 ₴ in Ucraina, 170–350 ¥ in Cina, 16.000–32.000 ₦ in Nigeria. Nella fonte: 600–1.200 $ all’anno a prezzi 2025
+- 100–200 $ al mese ^income-own-100-200
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 72–140 € in Germania, 3.100–6.200 ₽ in Russia, 1.200–2.400 ₴ in Ucraina, 350–690 ¥ in Cina, 32.000–64.000 ₦ in Nigeria. Nella fonte: 1.200–2.400 $ all’anno a prezzi 2025
+- 200–300 $ al mese ^income-own-200-300
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 140–220 € in Germania, 6.200–9.200 ₽ in Russia, 2.400–3.600 ₴ in Ucraina, 690–1.000 ¥ in Cina, 64.000–95.000 ₦ in Nigeria. Nella fonte: 2.400–3.600 $ all’anno a prezzi 2025
+- 300–400 $ al mese ^income-own-300-400
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 220–290 € in Germania, 9.200–12.000 ₽ in Russia, 3.600–4.700 ₴ in Ucraina, 1.000–1.400 ¥ in Cina, 95.000–130.000 ₦ in Nigeria. Nella fonte: 3.600–4.800 $ all’anno a prezzi 2025
+- 400–500 $ al mese ^income-own-400-500
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 290–360 € in Germania, 12.000–15.000 ₽ in Russia, 4.700–5.900 ₴ in Ucraina, 1.400–1.700 ¥ in Cina, 130.000–160.000 ₦ in Nigeria. Nella fonte: 4.800–6.000 $ all’anno a prezzi 2025
+- 500–1.000 $ al mese ^income-own-500-1000
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 360–720 € in Germania, 15.000–31.000 ₽ in Russia, 5.900–12.000 ₴ in Ucraina, 1.700–3.500 ¥ in Cina, 160.000–320.000 ₦ in Nigeria. Nella fonte: 6.000–12.000 $ all’anno a prezzi 2025
+- 1.000–2.000 $ al mese ^income-own-1000-2000
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 720–1.400 € in Germania, 31.000–62.000 ₽ in Russia, 12.000–24.000 ₴ in Ucraina, 3.500–6.900 ¥ in Cina, 320.000–640.000 ₦ in Nigeria. Nella fonte: 12.000–24.000 $ all’anno a prezzi 2025
+- 2.000–5.000 $ al mese ^income-own-2000-5000
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 1.400–3.600 € in Germania, 62.000–150.000 ₽ in Russia, 24.000–59.000 ₴ in Ucraina, 6.900–17.000 ¥ in Cina, 640.000–1.600.000 ₦ in Nigeria. Nella fonte: 24.000–60.000 $ all’anno a prezzi 2025
+- 5.000–10.000 $ al mese ^income-own-5000-10000
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 3.600–7.200 € in Germania, 150.000–310.000 ₽ in Russia, 59.000–120.000 ₴ in Ucraina, 17.000–35.000 ¥ in Cina, 1.600.000–3.200.000 ₦ in Nigeria. Nella fonte: 60.000–120.000 $ all’anno a prezzi 2025
+- 10.000–20.000 $ al mese ^income-own-10000-20000
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono ≈ 7.200–14.000 € in Germania, 310.000–620.000 ₽ in Russia, 120.000–240.000 ₴ in Ucraina, 35.000–69.000 ¥ in Cina, 3.200.000–6.400.000 ₦ in Nigeria. Nella fonte: 120.000–240.000 $ all’anno a prezzi 2025
+- Più di 20.000 $ al mese ^income-own-20000-up
+  - source: World Inequality Database (WID), mondo, 2024
+  - note: Sono più di 14.000 € in Germania, più di 620.000 ₽ in Russia, più di 240.000 ₴ in Ucraina, più di 69.000 ¥ in Cina, più di 6.400.000 ₦ in Nigeria. Nella fonte: più di 240.000 $ all’anno a prezzi 2025

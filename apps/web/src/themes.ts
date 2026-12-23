@@ -1,6 +1,7 @@
 // Темы оформления: названия в словарях i18n, значения CSS-переменных лежат в styles.css (селектор [data-theme]).
 
 import type { Dict } from "./i18n";
+import { paintTelegram } from "./telegram";
 
 export interface Theme {
   id: keyof Dict["themes"];
@@ -31,6 +32,7 @@ function setTheme(id: string) {
   // цвет полосы браузера на телефоне под фон темы
   const bg = getComputedStyle(html).getPropertyValue("--bg-solid").trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg || "#1f1d2b");
+  paintTelegram();
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

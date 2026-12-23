@@ -4,24 +4,29 @@ import FigureView from "../Figure";
 import { DAY_MINUTES, isoDate, percent } from "../format";
 import { useI18n } from "../i18n";
 import { itemShare } from "../skills";
-import { CATEGORY_COLOR, FIGURES, type Figure, type Period, type Profile as ProfileData } from "../types";
+import { CATEGORY_COLOR, FIGURES, type Figure, type Period, type Profile as ProfileData, type User } from "../types";
 import { errorText, useAsync } from "../useAsync";
 import { arcs, byRoles, restItem } from "../wheel";
+import AvatarEditor from "./AvatarEditor";
+import ClearCard from "./ClearCard";
 
 // один день для вопроса «кто я» слишком мало
 const PERIODS: Period[] = ["week", "month", "year"];
 
 interface Props {
+  person: User;
   userId?: number;
+  /** своя аватарка изменилась */
+  onPerson: (user: User) => void;
   onOpenTests: () => void;
 }
 
-export default function Profile({ userId, onOpenTests }: Props) {
+export default function Profile({ person, userId, onPerson, onOpenTests }: Props) {
   const { t } = useI18n();
   const own = userId === undefined;
   const [period, setPeriod] = useState<Period>("month");
-  const { data: p, setData, error } = useAsync(() => api.profile(userId), [userId]);
-  const { data: w, error: wheelError } = useAsync(
+  const { data: p, setData, error, reload } = useAsync(() => api.profile(userId), [userId]);
+  const { data: w, error: wheelError, reload: reloadWheel } = useAsync(
     () => api.wheel(period, isoDate(new Date()), userId),
     [period, userId],
   );
@@ -52,8 +57,8 @@ export default function Profile({ userId, onOpenTests }: Props) {
 
   return (
     <section className="stack">
+      <AvatarEditor person={person} onSaved={own ? onPerson : undefined} />
       <div className="row between">
-        <h2>{p.name}</h2>
         <div className="seg">
           {PERIODS.map((x) => (
             <button key={x} className={x === period ? "active" : ""} onClick={() => setPeriod(x)}>
@@ -125,6 +130,7 @@ export default function Profile({ userId, onOpenTests }: Props) {
           {msg && <div className="error">{msg}</div>}
         </div>
       )}
+      {own && <ClearCard onCleared={() => void Promise.all([reload(), reloadWheel()])} />}
     </section>
   );
 }

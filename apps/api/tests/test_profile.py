@@ -47,7 +47,7 @@ def test_pick_figure_keeps_the_rest(client, papa):
 
 def test_one_best_step_per_ladder(client, papa):
     answer(client, papa, "body", "body-pushup-30", "proven")
-    answer(client, papa, "body", "body-pushup-50", "claimed")
+    answer(client, papa, "body", "body-bench-150", "claimed")
     answer(client, papa, "it", "it-linux", "claimed")
     answer(
         client, papa, "hands", client.get("/tests", headers=papa).json()[2]["items"][0]["id"], "no"
@@ -55,6 +55,8 @@ def test_one_best_step_per_ladder(client, papa):
     answer(client, papa, "father", "father-read", "claimed")  # у списка привычек нет ступеней
     skills = profile(client, papa)["skills"]
     assert [(s["test_id"], s["status"]) for s in skills] == [("body", "proven"), ("it", "claimed")]
+    # группа названа вместе с упражнением, доля — «столько или больше»
+    assert (skills[0]["title"], skills[0]["share"]) == ("Отжимания от пола: 31–50 раз", 25)
 
 
 def test_family_sees_skills_only_when_opened(client, papa, lili):
@@ -72,7 +74,7 @@ def test_family_sees_skills_only_when_opened(client, papa, lili):
 
 def test_income_is_never_shown(client, papa, lili):
     client.patch("/profile", json={"skills_shared": True}, headers=papa)
-    answer(client, papa, "income", "income-home-1100", "claimed")
+    answer(client, papa, "income", "income-home-1000-2000", "claimed")
     for p in (profile(client, papa), profile(client, lili, my_id(client, papa))):
         assert (p["skills"], p["clarity"]) == ([], 0)
 
@@ -89,6 +91,6 @@ def test_haze_clears_with_days_and_tests(client, papa):
         log_day(client, papa, f"2026-11-{d:02}")
     log_day(client, papa, "2026-11-01")  # второй отрезок дня не считается отдельно
     assert profile(client, papa)["clarity"] == 0.25
-    answer(client, papa, "body", "body-pushup-30", "no")  # «нет» — тоже известно
+    answer(client, papa, "body", "body-plank-30", "no")  # «нет» — тоже известно
     answer(client, papa, "it", "it-linux", "claimed")
     assert profile(client, papa)["clarity"] == 0.5

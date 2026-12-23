@@ -30,7 +30,7 @@ def _logged_days(db: DB, user_id: int) -> int:
     return db.scalar(query) or 0
 
 
-def _skills(viewer: User, answers: dict[str, SkillAnswer]) -> list[ProfileSkill]:
+def best_skills(viewer: User, answers: dict[str, SkillAnswer]) -> list[ProfileSkill]:
     """Одна лучшая ступень из каждой лестницы: проверенная, а если её нет — на словах."""
     skills = []
     for test in CATALOGS[viewer.language]:
@@ -46,8 +46,8 @@ def _skills(viewer: User, answers: dict[str, SkillAnswer]) -> list[ProfileSkill]
                 test_id=test.id,
                 test_title=test.title,
                 category=test.category,
-                title=best.title,
-                share=best.share,
+                title=f"{best.group}: {best.title}" if best.pick else best.title,
+                share=best.reach if best.pick else best.share,
                 source=best.source,
                 status=best.status,
             )
@@ -68,7 +68,7 @@ def _profile(db: DB, viewer: User, user: User) -> ProfileOut:
             if test.id not in PRIVATE_TESTS
         )
         clarity = (days + min(started / CLEAR_TESTS, 1)) / 2
-        skills = _skills(viewer, answers)
+        skills = best_skills(viewer, answers)
     return ProfileOut(
         user_id=user.id,
         name=user.name,

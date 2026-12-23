@@ -39,6 +39,9 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://whoami:whoami@db:5432/whoami}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
       BOT_API_TOKEN: ${BOT_API_TOKEN:-}
+      # этим токеном api проверяет подпись Telegram, когда сайт открыт внутри бота
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
@@ -53,6 +56,7 @@ services:
       API_UPSTREAM: http://api:8000
     ports:
       - "${WEB_PORT:-8080}:8080"
+    networks: [default, edge]
     depends_on:
       api:
         condition: service_healthy
@@ -74,6 +78,25 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+
+  # Туннель Cloudflare: сайт из интернета без открытых портов на роутере.
+  # Только с профилем: docker compose --profile tunnel up -d (нужен TUNNEL_TOKEN в .env)
+  # Маршрут в Cloudflare ведёт на http://web:8080
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  # cloudflared видит только web: до базы и api напрямую ему не достать
+  edge:
 
 volumes:
   pgdata:

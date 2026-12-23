@@ -1,69 +1,81 @@
 ---
 id: income
 category: work
-type: scale
+type: choice
 ---
 
 # Income
 
-Compared with the whole world. Prices differ between countries, so the dollar here is a notional one: anywhere it buys as much as an ordinary dollar buys in the US. The note to each step converts it into local money at 2025 prices.
+In each part pick the one group that is yours. The groups do not overlap and together make 100%. For the first part, add up what everyone in the household gets and divide by the number of people, children included. The second part compares only adults over 20, including those who earn nothing: count your pay, pension, business and other income before tax. The source splits a couple’s income equally between the two, so if you live as a couple, half of your joint income gives a closer match. It also counts income that people do not see in hand, such as undistributed company profits, so its shares of high incomes are larger than in the first part. Prices differ between countries, so the dollar here is a notional one: anywhere it buys as much as an ordinary dollar buys in the US. The notes convert it into local money at 2025 prices.
 
-## Household income per person, after tax
+## Income per one person in the household, after tax
 
-- From $110 a month per person — 90% ^income-home-110
-  - source: [Our World in Data, world, 2024](https://ourworldindata.org/data-insights/no-matter-what-poverty-line-you-choose-the-share-below-it-has-declined-globally)
-  - note: 9 in 10. That is ≈ €79 in Germany, ₽3,400 in Russia, ₴1,300 in Ukraine, ¥380 in China, ₦35,000 in Nigeria. In the source: $3 a day in 2021 prices
-  - chain: income-home
-- From $180 a month per person — 75% ^income-home-180
-  - source: [Our World in Data, world, 2024](https://ourworldindata.org/data-insights/no-matter-what-poverty-line-you-choose-the-share-below-it-has-declined-globally)
-  - note: 3 in 4. That is ≈ €130 in Germany, ₽5,500 in Russia, ₴2,100 in Ukraine, ¥620 in China, ₦57,000 in Nigeria. In the source: $5 a day in 2021 prices
-  - chain: income-home
-- From $360 a month per person — 47% ^income-home-360
-  - source: [Our World in Data, world, 2024](https://ourworldindata.org/data-insights/no-matter-what-poverty-line-you-choose-the-share-below-it-has-declined-globally)
-  - note: 1 in 2.1. That is ≈ €260 in Germany, ₽11,000 in Russia, ₴4,300 in Ukraine, ¥1,200 in China, ₦110,000 in Nigeria. In the source: $10 a day in 2021 prices
-  - chain: income-home
-- From $720 a month per person — 28% ^income-home-720
-  - note: 1 in 3.6. That is ≈ €520 in Germany, ₽22,000 in Russia, ₴8,500 in Ukraine, ¥2,500 in China, ₦230,000 in Nigeria
-  - chain: income-home
-- From $1,100 a month per person — 19% ^income-home-1100
-  - source: [Our World in Data, world, 2024](https://ourworldindata.org/data-insights/no-matter-what-poverty-line-you-choose-the-share-below-it-has-declined-globally)
-  - note: 1 in 5.3. That is ≈ €790 in Germany, ₽34,000 in Russia, ₴13,000 in Ukraine, ¥3,800 in China, ₦350,000 in Nigeria. In the source: $30 a day in 2021 prices
-  - chain: income-home
-- From $1,800 a month per person — 9% ^income-home-1800
-  - note: 1 in 11. That is ≈ €1,300 in Germany, ₽55,000 in Russia, ₴21,000 in Ukraine, ¥6,200 in China, ₦570,000 in Nigeria
-  - chain: income-home
-- From $3,600 a month per person — 2.5% ^income-home-3600
-  - note: 1 in 40. That is ≈ €2,600 in Germany, ₽110,000 in Russia, ₴43,000 in Ukraine, ¥12,000 in China, ₦1,100,000 in Nigeria
-  - chain: income-home
-- From $7,200 a month per person — 0.5% ^income-home-7200
-  - note: 1 in 200. That is ≈ €5,200 in Germany, ₽220,000 in Russia, ₴85,000 in Ukraine, ¥25,000 in China, ₦2,300,000 in Nigeria
-  - chain: income-home
-- From $18,000 a month per person — 0.05% ^income-home-18000
-  - note: 1 in 2,000. That is ≈ €13,000 in Germany, ₽550,000 in Russia, ₴210,000 in Ukraine, ¥62,000 in China, ₦5,700,000 in Nigeria
-  - chain: income-home
+- Under $50 a month — 2.3% ^income-home-0-50
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is under €36 in Germany, under ₽1,500 in Russia, under ₴590 in Ukraine, under ¥170 in China, under ₦16,000 in Nigeria. In the source: under $1.38 a day in 2021 prices
+- $50–100 a month — 6.5% ^income-home-50-100
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €36–72 in Germany, ₽1,500–3,100 in Russia, ₴590–1,200 in Ukraine, ¥170–350 in China, ₦16,000–32,000 in Nigeria. In the source: $1.38–2.77 a day in 2021 prices
+- $100–200 a month — 20.1% ^income-home-100-200
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €72–140 in Germany, ₽3,100–6,200 in Russia, ₴1,200–2,400 in Ukraine, ¥350–690 in China, ₦32,000–64,000 in Nigeria. In the source: $2.77–5.53 a day in 2021 prices
+- $200–300 a month — 17.3% ^income-home-200-300
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €140–220 in Germany, ₽6,200–9,200 in Russia, ₴2,400–3,600 in Ukraine, ¥690–1,000 in China, ₦64,000–95,000 in Nigeria. In the source: $5.53–8.30 a day in 2021 prices
+- $300–400 a month — 10.1% ^income-home-300-400
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €220–290 in Germany, ₽9,200–12,000 in Russia, ₴3,600–4,700 in Ukraine, ¥1,000–1,400 in China, ₦95,000–130,000 in Nigeria. In the source: $8.30–11.07 a day in 2021 prices
+- $400–500 a month — 6.7% ^income-home-400-500
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €290–360 in Germany, ₽12,000–15,000 in Russia, ₴4,700–5,900 in Ukraine, ¥1,400–1,700 in China, ₦130,000–160,000 in Nigeria. In the source: $11.07–13.84 a day in 2021 prices
+- $500–1,000 a month — 16.2% ^income-home-500-1000
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €360–720 in Germany, ₽15,000–31,000 in Russia, ₴5,900–12,000 in Ukraine, ¥1,700–3,500 in China, ₦160,000–320,000 in Nigeria. In the source: $13.84–27.67 a day in 2021 prices
+- $1,000–2,000 a month — 11.1% ^income-home-1000-2000
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €720–1,400 in Germany, ₽31,000–62,000 in Russia, ₴12,000–24,000 in Ukraine, ¥3,500–6,900 in China, ₦320,000–640,000 in Nigeria. In the source: $27.67–55.35 a day in 2021 prices
+- $2,000–5,000 a month — 8.2% ^income-home-2000-5000
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: That is ≈ €1,400–3,600 in Germany, ₽62,000–150,000 in Russia, ₴24,000–59,000 in Ukraine, ¥6,900–17,000 in China, ₦640,000–1,600,000 in Nigeria. In the source: $55.35–138.37 a day in 2021 prices
+- Over $5,000 a month — 1.5% ^income-home-5000-up
+  - source: [World Bank, world, 2024](https://pip.worldbank.org/poverty-calculator)
+  - note: Surveys miss some of the rich, so the real share may be higher. That is over €3,600 in Germany, over ₽150,000 in Russia, over ₴59,000 in Ukraine, over ¥17,000 in China, over ₦1,600,000 in Nigeria. In the source: over $138.37 a day in 2021 prices
 
-## My income before tax, in eurozone prices
+## My own income before tax
 
-- From €1,000 a month — 50% ^income-own-1000
-  - note: 1 in 2. That is ≈ $1,400 in the US, ₽43,000 in Russia, ₴16,000 in Ukraine, ¥4,800 in China, ₦440,000 in Nigeria
-  - chain: income-own
-- From €1,700 a month — 36% ^income-own-1700
-  - note: 1 in 2.8. That is ≈ $2,400 in the US, ₽73,000 in Russia, ₴28,000 in Ukraine, ¥8,200 in China, ₦750,000 in Nigeria
-  - chain: income-own
-- From €3,000 a month — 21% ^income-own-3000
-  - note: 1 in 4.8. That is ≈ $4,200 in the US, ₽130,000 in Russia, ₴49,000 in Ukraine, ¥14,000 in China, ₦1,300,000 in Nigeria
-  - chain: income-own
-- From €5,500 a month — 10% ^income-own-5500
-  - source: [World Inequality Report, 2025](https://wir2026.wid.world/www-site/uploads/2025/12/WIR26_TechnicalReport.pdf)
-  - note: 1 in 10. That is ≈ $7,600 in the US, ₽240,000 in Russia, ₴91,000 in Ukraine, ¥26,000 in China, ₦2,400,000 in Nigeria. In the source: €65,500 a year
-  - chain: income-own
-- From €10,000 a month — 4% ^income-own-10000
-  - note: 1 in 25. That is ≈ $14,000 in the US, ₽430,000 in Russia, ₴160,000 in Ukraine, ¥48,000 in China, ₦4,400,000 in Nigeria
-  - chain: income-own
-- From €21,000 a month — 1% ^income-own-21000
-  - source: [World Inequality Report, 2025](https://wir2026.wid.world/www-site/uploads/2026/09/World_Inequality_Report_2026.pdf)
-  - note: 1 in 100. That is ≈ $29,000 in the US, ₽900,000 in Russia, ₴350,000 in Ukraine, ¥100,000 in China, ₦9,300,000 in Nigeria. In the source: €250,300 a year
-  - chain: income-own
-- From €75,000 a month — 0.1% ^income-own-75000
-  - note: 1 in 1,000. That is ≈ $100,000 in the US, ₽3,200,000 in Russia, ₴1,200,000 in Ukraine, ¥360,000 in China, ₦33,000,000 in Nigeria
-  - chain: income-own
+- Under $50 a month — 7.6% ^income-own-0-50
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: This group includes adults with no income of their own and those running at a loss. That is under €36 in Germany, under ₽1,500 in Russia, under ₴590 in Ukraine, under ¥170 in China, under ₦16,000 in Nigeria. In the source: under $600 a year in 2025 prices
+- $50–100 a month — 2.1% ^income-own-50-100
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €36–72 in Germany, ₽1,500–3,100 in Russia, ₴590–1,200 in Ukraine, ¥170–350 in China, ₦16,000–32,000 in Nigeria. In the source: $600–1,200 a year in 2025 prices
+- $100–200 a month — 4.4% ^income-own-100-200
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €72–140 in Germany, ₽3,100–6,200 in Russia, ₴1,200–2,400 in Ukraine, ¥350–690 in China, ₦32,000–64,000 in Nigeria. In the source: $1,200–2,400 a year in 2025 prices
+- $200–300 a month — 4.1% ^income-own-200-300
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €140–220 in Germany, ₽6,200–9,200 in Russia, ₴2,400–3,600 in Ukraine, ¥690–1,000 in China, ₦64,000–95,000 in Nigeria. In the source: $2,400–3,600 a year in 2025 prices
+- $300–400 a month — 5.2% ^income-own-300-400
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €220–290 in Germany, ₽9,200–12,000 in Russia, ₴3,600–4,700 in Ukraine, ¥1,000–1,400 in China, ₦95,000–130,000 in Nigeria. In the source: $3,600–4,800 a year in 2025 prices
+- $400–500 a month — 6.3% ^income-own-400-500
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €290–360 in Germany, ₽12,000–15,000 in Russia, ₴4,700–5,900 in Ukraine, ¥1,400–1,700 in China, ₦130,000–160,000 in Nigeria. In the source: $4,800–6,000 a year in 2025 prices
+- $500–1,000 a month — 20.3% ^income-own-500-1000
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €360–720 in Germany, ₽15,000–31,000 in Russia, ₴5,900–12,000 in Ukraine, ¥1,700–3,500 in China, ₦160,000–320,000 in Nigeria. In the source: $6,000–12,000 a year in 2025 prices
+- $1,000–2,000 a month — 17.7% ^income-own-1000-2000
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €720–1,400 in Germany, ₽31,000–62,000 in Russia, ₴12,000–24,000 in Ukraine, ¥3,500–6,900 in China, ₦320,000–640,000 in Nigeria. In the source: $12,000–24,000 a year in 2025 prices
+- $2,000–5,000 a month — 20.1% ^income-own-2000-5000
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €1,400–3,600 in Germany, ₽62,000–150,000 in Russia, ₴24,000–59,000 in Ukraine, ¥6,900–17,000 in China, ₦640,000–1,600,000 in Nigeria. In the source: $24,000–60,000 a year in 2025 prices
+- $5,000–10,000 a month — 8% ^income-own-5000-10000
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €3,600–7,200 in Germany, ₽150,000–310,000 in Russia, ₴59,000–120,000 in Ukraine, ¥17,000–35,000 in China, ₦1,600,000–3,200,000 in Nigeria. In the source: $60,000–120,000 a year in 2025 prices
+- $10,000–20,000 a month — 3.2% ^income-own-10000-20000
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is ≈ €7,200–14,000 in Germany, ₽310,000–620,000 in Russia, ₴120,000–240,000 in Ukraine, ¥35,000–69,000 in China, ₦3,200,000–6,400,000 in Nigeria. In the source: $120,000–240,000 a year in 2025 prices
+- Over $20,000 a month — 1% ^income-own-20000-up
+  - source: [World Inequality Database, world, 2024](https://wid.world/data/)
+  - note: That is over €14,000 in Germany, over ₽620,000 in Russia, over ₴240,000 in Ukraine, over ¥69,000 in China, over ₦6,400,000 in Nigeria. In the source: over $240,000 a year in 2025 prices

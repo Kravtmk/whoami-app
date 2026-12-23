@@ -25,7 +25,15 @@ class Settings(BaseSettings):
 
     # Общий секрет между API и ботом. Пустой = служебные ручки /bot выключены.
     bot_api_token: str = Field(default="", description="секрет для заголовка X-Bot-Token")
+    # Токен бота нужен API, чтобы проверить подпись Telegram при входе из Mini App.
+    # Пустой = вход из Telegram выключен.
+    telegram_bot_token: str = Field(default="", description="токен от @BotFather")
+    telegram_api_url: str = Field(default="https://api.telegram.org")
     link_code_ttl_minutes: int = Field(default=10, ge=1)
+
+    # Сайт доступен из интернета, поэтому новые семьи по умолчанию закрыты.
+    # Первую семью в пустой базе можно создать всегда.
+    registration_open: bool = Field(default=False)
 
     @model_validator(mode="after")
     def _secret_required_outside_local(self) -> "Settings":

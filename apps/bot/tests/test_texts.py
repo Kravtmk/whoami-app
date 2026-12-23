@@ -109,11 +109,13 @@ def test_every_phrase_takes_the_same_values(t):
 
 def test_buttons_work_in_any_language():
     assert [
-        texts.button(x) for x in ("Log time", "Сегодня", "Settimana", "Роли", "Account", "?")
+        texts.button(x)
+        for x in ("Log time", "Сегодня", "Settimana", "Тесты", "Роли", "Account", "?")
     ] == [
         "log",
         "today",
         "week",
+        "tests",
         "roles",
         "account",
         None,

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from .db import get_session
 from .i18n import Problem
 from .models import User
-from .security import decode_token
+from .security import decode_token, verify_password
 
 oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
@@ -19,18 +19,29 @@ DB = Annotated[Session, Depends(get_session)]
 def current_user(request: Request, db: DB, token: Annotated[str, Depends(oauth2)]) -> User:
     data = decode_token(token)
     user = db.get(User, data.user_id) if data else None
-    # токен бота живёт, только пока привязан тот же Telegram: после отвязки доступ пропадает сразу
+    # токен бота и Mini App живёт, только пока привязан тот же Telegram:
+    # после отвязки доступ пропадает сразу
     if user and data.telegram_id is not None and data.telegram_id != user.telegram_id:
+        user = None
+    # после смены пароля все прежние токены недействительны
+    if user and data.version != user.token_version:
         user = None
     if user is None:
         raise Problem(
             status.HTTP_401_UNAUTHORIZED, "bad_token", headers={"WWW-Authenticate": "Bearer"}
         )
+    request.state.token = data
     request.state.language = user.language  # на нём ответят обработчики ошибок
     return user
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def check_password(user: User, password: str) -> None:
+    """Подтвердить важное действие паролем. Не 401: по 401 сайт решил бы, что вход истёк."""
+    if not verify_password(password, user.password_hash):
+        raise Problem(status.HTTP_403_FORBIDDEN, "wrong_password")
 
 
 def viewed_user(

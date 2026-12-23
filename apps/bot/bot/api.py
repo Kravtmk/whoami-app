@@ -177,3 +177,12 @@ class Api:
 
     async def wheel(self, tg: int, period: str) -> dict:
         return await self._as_user(tg, "GET", "/wheel", params={"period": period})
+
+    async def tests(self, tg: int) -> list[dict]:
+        return await self._as_user(tg, "GET", "/tests")
+
+    async def answer_test(self, tg: int, test_id: str, item_id: str, status: str | None) -> dict:
+        """None убирает ответ. Возвращает весь тест: ответ меняет и соседей по цепочке."""
+        return await self._as_user(
+            tg, "PUT", f"/tests/{test_id}/items/{item_id}", json={"status": status}
+        )

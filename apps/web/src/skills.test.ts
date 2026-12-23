@@ -6,7 +6,7 @@ import type { SkillItem, SkillStatus, SkillTest } from "./types";
 const { ru, en } = DICTS;
 
 const item = (id: string, share: number | null, status: SkillStatus | null): SkillItem => ({
-  id, title: id, share, status, source: null, note: "", group: "", updated_at: null,
+  id, title: id, share, status, source: null, note: "", group: "", pick: false, reach: null, updated_at: null,
 });
 const test = (kind: SkillTest["kind"], items: SkillItem[], proven: string | null, claimed: string | null): SkillTest => ({
   id: "t", title: "t", category: "body", kind, about: "", items, best_proven: proven, best_claimed: claimed,
@@ -64,10 +64,21 @@ describe("resultLines", () => {
     expect(resultLines(ru, t)[0]).toEqual({ label: "Проверено", text: "a", share: null });
   });
 
-  it("has no proof on a scale", () => {
-    const t = test("scale", [item("a", 19, "claimed")], null, "a");
-    expect(resultLines(ru, t)).toEqual([{ label: "Да", text: "a", share: "≈\u00a019%" }]);
-    expect(groupSummary(ru, "scale", t.items)).toEqual({ text: "Да: a", share: "≈\u00a019%" });
+  it("shows the chosen group of each part", () => {
+    const home = [{ ...item("a", 19, "claimed"), group: "Семья", pick: true }, { ...item("b", 81, null), group: "Семья", pick: true }];
+    const own = { ...item("c", 100, null), group: "Мой", pick: true };
+    expect(resultLines(ru, test("choice", [...home, own], null, null))).toEqual([{ label: "Семья", text: "a", share: "≈\u00a019%" }]);
+    expect(groupSummary(ru, "choice", home)).toEqual({ text: "a", share: "≈\u00a019%" });
+    expect(groupSummary(ru, "choice", [own])).toEqual({ text: "Пока не выбрано", share: null });
+  });
+
+  it("names the exercise of a chosen group and counts everyone who can do as much", () => {
+    const reps = { ...item("5–9", 6, "claimed"), group: "Подтягивания", pick: true, reach: 10 };
+    expect(resultLines(ru, test("ladder", [reps], null, "5–9"))[1]).toEqual({
+      label: "На словах", text: "Подтягивания: 5–9", share: "≈\u00a010%",
+    });
+    expect(groupSummary(ru, "ladder", [reps])).toEqual({ text: "5–9", share: "≈\u00a06%" });
+    expect(groupSummary(ru, "ladder", [{ ...reps, status: "proven" }]).text).toBe("Проверено: 5–9");
   });
 
   it("counts a checklist only by answered items", () => {

@@ -9,9 +9,22 @@ from .config import get_settings
 from .i18n import Problem, problem_handler, validation_handler
 from .logging import setup_logging
 from .metrics import ObservabilityMiddleware
-from .routers import auth, days, health, profile, roles, telegram, tests, wheel
+from .routers import (
+    achievements,
+    auth,
+    avatar,
+    days,
+    health,
+    password,
+    profile,
+    roles,
+    sheet,
+    telegram,
+    tests,
+    wheel,
+)
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 
 def create_app() -> FastAPI:
@@ -28,11 +41,15 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_handler)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(password.router)
+    app.include_router(avatar.router)
     app.include_router(roles.router)
     app.include_router(days.router)
     app.include_router(wheel.router)
     app.include_router(tests.router)
     app.include_router(profile.router)
+    app.include_router(sheet.router)
+    app.include_router(achievements.router)
     app.include_router(telegram.router)
     app.include_router(telegram.bot)
 

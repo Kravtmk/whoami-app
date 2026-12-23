@@ -1,8 +1,17 @@
 # Шаблон: при старте контейнера envsubst подставляет ${API_UPSTREAM}.
 # Слушаем 8080 (образ nginx-unprivileged работает не от root).
 
+# Через Cloudflare Tunnel все запросы приходят с адреса cloudflared, настоящий адрес человека в заголовке.
+map $http_cf_connecting_ip $client_ip {
+  default $http_cf_connecting_ip;
+  ""      $remote_addr;
+}
+
+# Подбор пароля: не больше 10 попыток в минуту с одного адреса, ещё 10 подряд прощаем
+limit_req_zone $client_ip zone=auth:1m rate=10r/m;
+
 log_format json escape=json
-  '{"time":"$time_iso8601","request_id":"$request_id","remote":"$remote_addr",'
+  '{"time":"$time_iso8601","request_id":"$request_id","remote":"$client_ip",'
   '"method":"$request_method","uri":"$request_uri","status":$status,'
   '"bytes":$body_bytes_sent,"duration":$request_time,'
   '"upstream_time":"$upstream_response_time","ua":"$http_user_agent"}';
@@ -15,7 +24,9 @@ server {
   server_tokens off;
 
   add_header X-Content-Type-Options nosniff always;
-  add_header X-Frame-Options DENY always;
+  # Чужие сайты не могут показать нас в рамке. Исключение одно: Telegram в браузере
+  # открывает приложения бота именно в рамке.
+  add_header Content-Security-Policy "frame-ancestors https://web.telegram.org" always;
   add_header Referrer-Policy same-origin always;
 
   gzip on;
@@ -28,10 +39,30 @@ server {
     return 200 "ok\n";
   }
 
-  # для nginx-prometheus-exporter (сайдкар); наружу через Ingress не публиковать
+  # для nginx-prometheus-exporter (сайдкар); снаружи закрыто
   location = /stub_status {
     access_log off;
+    allow 127.0.0.1;
+    deny all;
     stub_status;
+  }
+
+  # Служебное: метрики, документация и ручки бота. Prometheus и бот ходят прямо в api:8000,
+  # документация дома открыта на http://localhost:8000/docs
+  location ~ ^/api/+(metrics|docs|redoc|openapi\.json|readyz|healthz|bot)(/|$) {
+    return 404;
+  }
+
+  # Всё, где проверяется пароль или код
+  location ~ ^/api/(auth/(login|register|telegram|password/code|password/reset)|me/password|household/members/\d+/password|telegram/link-code)$ {
+    limit_req zone=auth burst=10 nodelay;
+    limit_req_status 429;
+    rewrite ^/api(/.*)$ $1 break;
+    proxy_pass ${API_UPSTREAM};
+    proxy_set_header Host $host;
+    proxy_set_header X-Request-ID $request_id;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
   }
 
   # API под /api/: префикс срезается, request_id уходит в логи API
@@ -42,6 +73,8 @@ server {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_read_timeout 30s;
+    # фото достижений: api принимает до 4 МБ, здесь чуть больше, чтобы ошибку назвал он
+    client_max_body_size 5m;
   }
 
   # Кэш задаём через expires, а не add_header: add_header в location

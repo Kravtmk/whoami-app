@@ -11,7 +11,7 @@ const PERIODS: Period[] = ["day", "week", "month", "year"];
 type View = "roles" | "categories";
 const VIEW_KEY = "whoami.wheelView";
 
-export default function WheelPage({ userId }: { userId?: number }) {
+export default function WheelPage({ userId, onOpenSheet }: { userId?: number; onOpenSheet: () => void }) {
   const { t } = useI18n();
   const fmtDate = (iso: string) =>
     new Date(`${iso}T00:00:00`).toLocaleDateString(t.locale, { day: "numeric", month: "short" });
@@ -47,13 +47,20 @@ export default function WheelPage({ userId }: { userId?: number }) {
         <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
       </div>
 
-      <div className="seg view-toggle" role="tablist" aria-label={t.wheel.view}>
-        <button className={view === "roles" ? "active" : ""} onClick={() => setView("roles")}>
-          {t.wheel.byRole}
-        </button>
-        <button className={view === "categories" ? "active" : ""} onClick={() => setView("categories")}>
-          {t.wheel.byCategory}
-        </button>
+      <div className="row between">
+        <div className="seg view-toggle" role="tablist" aria-label={t.wheel.view}>
+          <button className={view === "roles" ? "active" : ""} onClick={() => setView("roles")}>
+            {t.wheel.byRole}
+          </button>
+          <button className={view === "categories" ? "active" : ""} onClick={() => setView("categories")}>
+            {t.wheel.byCategory}
+          </button>
+        </div>
+        {userId === undefined && (
+          <button className="link" onClick={onOpenSheet}>
+            {t.sheet.open} →
+          </button>
+        )}
       </div>
 
       {error && <div className="error">{error}</div>}

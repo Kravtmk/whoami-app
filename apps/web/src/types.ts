@@ -15,6 +15,8 @@ export interface User {
   is_admin: boolean;
   household_id: number;
   telegram_linked: boolean;
+  /** когда поставили аватарку; null — её нет */
+  avatar_at: string | null;
 }
 
 export interface Household {
@@ -30,6 +32,8 @@ export interface Role {
   status: RoleStatus;
   color: string | null;
   sort: number;
+  /** желаемая доля суток в %, видна только себе */
+  ideal: number | null;
 }
 
 export interface Segment {
@@ -71,7 +75,7 @@ export interface WheelRole {
 
 export interface Wheel {
   user_id: number;
-  period: Period;
+  period: Period | SheetPeriod;
   start: string;
   end: string;
   days: number;
@@ -99,6 +103,10 @@ export interface SkillItem {
   note: string;
   /** подгруппа, пусто — без неё */
   group: string;
+  /** в этой подгруппе выбирают одну группу людей: «<1», «1–4», «>100» */
+  pick: boolean;
+  /** для pick в лестнице: % людей, которые могут столько или больше; у «<1» — null */
+  reach: number | null;
   status: SkillStatus | null;
   updated_at: string | null;
 }
@@ -107,8 +115,8 @@ export interface SkillTest {
   id: string;
   title: string;
   category: RoleCategory;
-  /** scale — уровень без проверки, например доход */
-  kind: "ladder" | "checklist" | "scale";
+  /** choice — группы людей, например по доходу: в каждой подгруппе выбирают одну */
+  kind: "ladder" | "checklist" | "choice";
   about: string;
   items: SkillItem[];
   best_proven: string | null;
@@ -134,6 +142,45 @@ export interface Profile {
   skills_shared: boolean;
   /** null — человек не открыл навыки семье */
   skills: ProfileSkill[] | null;
+}
+
+export type SheetPeriod = "month" | "12weeks" | "year";
+
+export interface SheetDay {
+  day: string;
+  time: { role_id: number; minutes: number }[];
+  highlights: string[];
+}
+
+/** Лист А4: колесо за период, 12 недель, идеал и навыки. Только свой, дохода в нём нет. */
+export interface Sheet {
+  name: string;
+  wheel: Wheel;
+  roles: Role[];
+  start: string;
+  end: string;
+  /** только дни, где что-то записано */
+  days: SheetDay[];
+  skills: ProfileSkill[];
+}
+
+export interface AchievementFields {
+  title: string;
+  note: string;
+  year: number | null;
+  month: number | null;
+}
+
+export interface Achievement extends AchievementFields {
+  id: number;
+  /** когда загрузили фото; null — фото нет */
+  photo_at: string | null;
+}
+
+export interface Cleared {
+  days: number;
+  answers: number;
+  achievements: number;
 }
 
 export interface LinkCode {

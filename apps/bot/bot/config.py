@@ -13,11 +13,17 @@ class Settings(BaseSettings):
     api_base_url: str = Field(default="http://api:8000")
     bot_api_token: str = Field(min_length=16, description="общий секрет с API, X-Bot-Token")
     web_url: str = Field(default="http://localhost:8080", description="где взять код привязки")
+    app_button: str = Field(default="Who Am I", description="подпись кнопки слева от поля ввода")
 
     log_level: str = "INFO"
     health_port: int = Field(default=8081, description="порт /healthz, /readyz, /metrics")
     reminder_hour: int = Field(default=21, ge=0, le=23, description="час напоминания, местный")
     api_timeout: float = 10.0
+
+    @property
+    def mini_app_url(self) -> str | None:
+        """Сайт внутри Telegram. Telegram открывает только https, с localhost кнопки не будет."""
+        return self.web_url if self.web_url.startswith("https://") else None
 
 
 @lru_cache

@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
+import Avatar from "../Avatar";
 import { LANG_NAMES, LANGS, useI18n, type Lang } from "../i18n";
+import { addToHomeScreen, onHomeScreenReady } from "../telegram";
 import type { Household, LinkCode, User } from "../types";
 import { errorText } from "../useAsync";
+import { MemberPasswordCard, MyPasswordCard } from "./PasswordForms";
 
 interface Props {
   me: User;
@@ -18,7 +21,12 @@ export default function Family({ me, household, onChanged }: Props) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [language, setLanguage] = useState<Lang>(lang);
   const [msg, setMsg] = useState("");
+  const [linkPassword, setLinkPassword] = useState("");
+  const [memberId, setMemberId] = useState<number | null>(null); // кому админ задаёт пароль
   const [code, setCode] = useState<LinkCode | null>(null);
+  const [homeScreen, setHomeScreen] = useState(false);
+
+  useEffect(() => onHomeScreenReady(() => setHomeScreen(true)), []);
 
   async function addMember(e: FormEvent) {
     e.preventDefault();
@@ -36,10 +44,12 @@ export default function Family({ me, household, onChanged }: Props) {
     }
   }
 
-  async function getCode() {
+  async function getCode(e: FormEvent) {
+    e.preventDefault();
     setMsg("");
     try {
-      setCode(await api.linkCode());
+      setCode(await api.linkCode(linkPassword));
+      setLinkPassword("");
     } catch (err) {
       setMsg(errorText(t, err));
     }
@@ -55,6 +65,7 @@ export default function Family({ me, household, onChanged }: Props) {
     }
   }
 
+  const member = household.members.find((m) => m.id === memberId);
   const until = code && new Date(code.expires_at).toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -64,16 +75,26 @@ export default function Family({ me, household, onChanged }: Props) {
         <ul className="list">
           {household.members.map((m) => (
             <li key={m.id}>
+              <Avatar person={m} />
               <span className="grow">
                 {m.name} {m.id === me.id && <span className="muted small">({t.me})</span>}
               </span>
               <span className="muted small">{m.login}</span>
               {m.is_admin && <span className="badge">{t.family.admin}</span>}
               {m.telegram_linked && <span className="badge">Telegram</span>}
+              {me.is_admin && m.id !== me.id && (
+                <button className="link" onClick={() => setMemberId(m.id)}>
+                  {t.password.memberOpen}
+                </button>
+              )}
             </li>
           ))}
         </ul>
       </div>
+
+      {member && <MemberPasswordCard key={member.id} member={member} onClose={() => setMemberId(null)} />}
+
+      <MyPasswordCard me={me} />
 
       <div className="card stack">
         <h3>Telegram</h3>
@@ -89,11 +110,31 @@ export default function Family({ me, household, onChanged }: Props) {
             {t.family.sendToBot} <code>/link {code.code}</code>. {t.family.codeUntil(until ?? "")}
           </p>
         ) : (
-          <button className="primary" onClick={() => void getCode()}>
-            {t.family.getCode}
-          </button>
+          <form className="stack" onSubmit={(e) => void getCode(e)}>
+            <p className="muted small">{t.family.linkAbout}</p>
+            <input
+              type="password"
+              placeholder={t.login.password}
+              aria-label={t.login.password}
+              autoComplete="current-password"
+              value={linkPassword}
+              onChange={(e) => setLinkPassword(e.target.value)}
+              required
+            />
+            <button className="primary">{t.family.getCode}</button>
+          </form>
         )}
       </div>
+
+      {homeScreen && (
+        <div className="card stack">
+          <h3>{t.family.homeScreen}</h3>
+          <p className="muted small">{t.family.homeScreenHint}</p>
+          <button className="primary" onClick={addToHomeScreen}>
+            {t.family.homeScreenAdd}
+          </button>
+        </div>
+      )}
 
       {me.is_admin && (
         <form className="card stack" onSubmit={addMember}>

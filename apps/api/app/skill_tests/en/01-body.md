@@ -10,77 +10,63 @@ No preparation and no allowances. Reps in a row, without stopping.
 
 ## Push-ups
 
-- Do 1 push-up — 68% ^body-pushup-1
+type: choice
+
+- <1, not even once — 32% ^body-pushup-0
   - source: [PureGym, UK, 2023](https://puregym.com/blog/how-fit-is-the-population)
-  - note: Minimal level, 2 in 3
-  - chain: pushup
-- Do 5 push-ups — 57% ^body-pushup-5
-  - note: Basic level, 4 in 7
-  - chain: pushup
-- Do 10 push-ups — 46.2% ^body-pushup-11
+  - note: In the survey, 68% can do at least one
+- 1–4 reps — 11% ^body-pushup-1
+- 5–10 reps — 10.8% ^body-pushup-5
+- 11–20 reps — 14% ^body-pushup-11
   - source: [Gymless, US, 2021](https://prnewswire.com/news-releases/a-new-survey-of-2-000-americans-aged-18-and-over-by-gymlessorg-found-that-the-majority-cannot-perform-more-than-10-push-ups-301367697.html)
-  - note: Basic level, 1 in 2.2. In the survey: more than 10
-  - chain: pushup
-- Do 20 push-ups — 32.2% ^body-pushup-21
-  - source: [Gymless, US, 2021](https://prnewswire.com/news-releases/a-new-survey-of-2-000-americans-aged-18-and-over-by-gymlessorg-found-that-the-majority-cannot-perform-more-than-10-push-ups-301367697.html)
-  - note: Average level, 1 in 3.1. In the survey: more than 20
-  - chain: pushup
-- Do 30 push-ups — 25% ^body-pushup-30
-  - note: Good level, 1 in 4
-  - chain: pushup
-- Do 50 push-ups — 11.8% ^body-pushup-50
-  - source: [Gymless, US, 2021](https://prnewswire.com/news-releases/a-new-survey-of-2-000-americans-aged-18-and-over-by-gymlessorg-found-that-the-majority-cannot-perform-more-than-10-push-ups-301367697.html)
-  - note: Advanced level, 1 in 8.5. In the survey: more than 50
-  - chain: pushup
-- Do 100 push-ups — 2% ^body-pushup-100
-  - note: Exceptional endurance, 1 in 50
-  - chain: pushup
+  - note: In the survey: 46.2% do more than 10, 32.2% more than 20
+- 21–30 reps — 7.2% ^body-pushup-21
+- 31–50 reps — 13.2% ^body-pushup-30
+- 51–100 reps — 9.8% ^body-pushup-50
+  - note: In the Gymless survey, 11.8% do more than 50
+- >100 reps — 2% ^body-pushup-100
 
 ## Pull-ups
 
-- Do 1 pull-up — 10% ^body-pullup-1
-  - note: Advanced level, 1 in 10
-  - chain: pullup
-- Do 3 pull-ups — 7% ^body-pullup-3
-  - note: Advanced level, 1 in 14
-  - chain: pullup
-- Do 5 pull-ups — 5% ^body-pullup-5
-  - note: Advanced level, 1 in 20
-  - chain: pullup
-- Do 10 pull-ups — 2% ^body-pullup-10
-  - note: Exceptional level, 1 in 50
-  - chain: pullup
-- Do 15 pull-ups — 1% ^body-pullup-15
-  - note: Exceptional level, 1 in 100
-  - chain: pullup
-- Do 20 pull-ups — 0.4% ^body-pullup-20
-  - note: Exceptional level, 1 in 250
-  - chain: pullup
-- Do 30 pull-ups — 0.05% ^body-pullup-30
-  - note: Exceptional level, 1 in 2,000
-  - chain: pullup
+type: choice
+
+- <1, not even once — 80% ^body-pullup-0
+- 1–2 reps — 6% ^body-pullup-1
+- 3–4 reps — 4% ^body-pullup-3
+- 5–9 reps — 6% ^body-pullup-5
+- 10–14 reps — 2% ^body-pullup-10
+- 15–19 reps — 1.2% ^body-pullup-15
+- 20–30 reps — 0.7% ^body-pullup-20
+- >30 reps — 0.1% ^body-pullup-30
 
 ## Bodyweight squats
 
-- Do 1 squat — 73% ^body-squat-1
+type: choice
+
+- <1, not even once — 27% ^body-squat-0
   - source: [PureGym, UK, 2023](https://puregym.com/blog/how-fit-is-the-population)
-  - note: Minimal level, 3 in 4. In the survey: 27% cannot do even one
-  - chain: squat
-- Do 10 squats — 38% ^body-squat-10
-  - note: Average level, 1 in 2.6. In the PureGym survey, 42% can do 6 or more
-  - chain: squat
-- Do 25 squats — 29% ^body-squat-25
-  - note: Average level, 1 in 3.4
-  - chain: squat
-- Do 50 squats — 13% ^body-squat-50
-  - note: Advanced level, 1 in 7.7
-  - chain: squat
-- Do 100 squats — 3% ^body-squat-100
-  - note: Exceptional level, 1 in 33
-  - chain: squat
-- Do 200 squats — 0.5% ^body-squat-200
-  - note: Exceptional level, 1 in 200
-  - chain: squat
+- 1–9 reps — 35% ^body-squat-1
+  - note: In the PureGym survey, 42% can do 6 or more
+- 10–24 reps — 9% ^body-squat-10
+- 25–49 reps — 16% ^body-squat-25
+- 50–99 reps — 10% ^body-squat-50
+- 100–200 reps — 2.5% ^body-squat-100
+- >200 reps — 0.5% ^body-squat-200
+
+## Bench press, one rep
+
+type: choice
+
+- <20 kg, less than the empty bar — 12% ^body-bench-0
+  - note: The bar counts too: a standard one weighs 20 kg
+- 20–39 kg — 40% ^body-bench-20
+- 40–59 kg — 23% ^body-bench-40
+- 60–79 kg — 17% ^body-bench-60
+- 80–99 kg — 5.5% ^body-bench-80
+- 100–119 kg — 1.7% ^body-bench-100
+- 120–149 kg — 0.65% ^body-bench-120
+- 150–200 kg — 0.14% ^body-bench-150
+- >200 kg — 0.01% ^body-bench-200
 
 ## Plank
 
@@ -325,18 +311,13 @@ No preparation and no allowances. Reps in a row, without stopping.
 
 ## Muscle-up
 
-- Do 1 muscle-up — 1% ^body-muscleup-1
-  - note: Exceptional level, 1 in 100
-  - chain: muscleup
-- Do 3 muscle-ups — 0.4% ^body-muscleup-3
-  - note: Exceptional level, 1 in 250
-  - chain: muscleup
-- Do 5 muscle-ups — 0.15% ^body-muscleup-5
-  - note: Exceptional level, 1 in 670
-  - chain: muscleup
-- Do 10 muscle-ups — 0.03% ^body-muscleup-10
-  - note: Exceptional level, 1 in 3,300
-  - chain: muscleup
+type: choice
+
+- <1, not even once — 99% ^body-muscleup-0
+- 1–2 reps — 0.6% ^body-muscleup-1
+- 3–4 reps — 0.25% ^body-muscleup-3
+- 5–10 reps — 0.12% ^body-muscleup-5
+- >10 reps — 0.03% ^body-muscleup-10
 
 ## Front lever
 
@@ -373,18 +354,15 @@ No preparation and no allowances. Reps in a row, without stopping.
 
 ## Three-ball juggling
 
-- Make 3 throws in a row — 25% ^body-juggling-3
-  - note: Good level, 1 in 4
-  - chain: juggling
-- Make 10 throws in a row — 15% ^body-juggling-10
-  - note: Good level, 1 in 6.7
-  - chain: juggling
-- Make 30 throws in a row — 8% ^body-juggling-30
-  - note: Advanced level, 1 in 12
-  - chain: juggling
-- Make 100 throws in a row — 4% ^body-juggling-100
-  - note: Exceptional level, 1 in 25
-  - chain: juggling
-- Make 300 throws in a row — 1.5% ^body-juggling-300
-  - note: Exceptional level, 1 in 67
-  - chain: juggling
+type: choice
+
+- Cannot at all — 75% ^body-juggling-0
+  - note: Not even 3 throws in a row
+- Up to 10 sec — 17% ^body-juggling-3
+  - note: ≈ up to 30 throws
+- 10–30 sec — 3.8% ^body-juggling-30
+  - note: ≈ 30–90 throws
+- 30–60 sec — 1.7% ^body-juggling-100
+  - note: ≈ 90–180 throws
+- >60 sec — 2.5% ^body-juggling-300
+  - note: One minute is ≈ 150–200 throws with three balls

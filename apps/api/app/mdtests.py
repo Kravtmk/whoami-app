@@ -14,7 +14,11 @@
       - note: In the last 3 months
       - chain: code
 
-`## Название` начинает подгруппу. К меткам `^it-code` привязаны ответы в базе, поэтому менять
+`## Название` начинает подгруппу. Строка `type: choice` под ним (только в эталоне) значит, что
+в подгруппе выбирают одну группу людей, как в тесте choice: «<1», «1–4», «>100». Группы идут
+от меньшего к большему, их доли вместе дают 100%.
+
+К меткам `^it-code` привязаны ответы в базе, поэтому менять
 их нельзя; название пункта — можно. Процент без источника показывается как оценка,
 процент можно и не писать.
 
@@ -55,6 +59,7 @@ class _State:
     group: str = ""
     about: list[str] = field(default_factory=list)
     items: list[Item] = field(default_factory=list)
+    pick: bool = False
 
 
 def load(text: str, name: str = "тест") -> SkillTest:
@@ -71,7 +76,23 @@ def load(text: str, name: str = "тест") -> SkillTest:
 
     first_line = text[: front.start("body")].count("\n") + 1
     s = _read_body(front["body"], name, first_line, translation=False)
-    return SkillTest(test_id, s.title, category, kind, " ".join(s.about), tuple(s.items))
+    if kind is TestKind.choice:
+        items = [replace(i, pick=True) for i in s.items]
+    else:
+        items = _with_reach(s.items)
+    return SkillTest(test_id, s.title, category, kind, " ".join(s.about), tuple(items))
+
+
+def _with_reach(items: list[Item]) -> list[Item]:
+    """Сколько людей могут столько или больше: доля этой группы и всех следующих."""
+    out = []
+    for n, item in enumerate(items):
+        first = n == 0 or items[n - 1].group != item.group
+        if item.pick and not first:
+            rest = [i.share or 0 for i in items[n:] if i.group == item.group]
+            item = replace(item, reach=round(sum(rest), 4))
+        out.append(item)
+    return out
 
 
 def translate(base: SkillTest, text: str, name: str = "перевод") -> SkillTest:
@@ -117,12 +138,16 @@ def _read_line(s: _State, line: str) -> bool:
     if line.startswith("# ") and not s.title:
         s.title = line[2:]
     elif line.startswith("## "):
-        s.group = line[3:]
+        s.group, s.pick = line[3:], False
+    elif line == "type: choice" and s.group and not s.translation:
+        if s.items and s.items[-1].group == s.group:
+            return False
+        s.pick = True
     elif m := _ITEM.fullmatch(line):
         if s.translation and m["share"]:
             return False
         share = float(m["share"]) if m["share"] else None
-        s.items.append(Item(m["id"], m["title"], share, group=s.group))
+        s.items.append(Item(m["id"], m["title"], share, group=s.group, pick=s.pick))
     elif (m := _DETAIL.fullmatch(line)) and s.items:
         return _detail(s, m["key"], m["value"])
     elif line.startswith((" ", "-", "#")) or s.items or s.group or not s.title:

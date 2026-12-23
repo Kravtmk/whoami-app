@@ -4,6 +4,8 @@ import pytest
 
 # Тесты не требуют PostgreSQL: SQLite в памяти. Миграции проверяются отдельно на PostgreSQL.
 os.environ.setdefault("DATABASE_URL", "sqlite+pysqlite:///:memory:")
+# Многим тестам нужны две семьи; закрытую регистрацию проверяет test_auth.py
+os.environ["REGISTRATION_OPEN"] = "true"
 
 
 @pytest.fixture

@@ -1,21 +1,36 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import LangPicker from "../LangPicker";
+import { inTelegram } from "../telegram";
 import ThemePicker from "../ThemePicker";
+import { ResetByCode } from "./PasswordForms";
 import { errorText } from "../useAsync";
 
 const guessTz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
 
-export default function Login({ onToken }: { onToken: (t: string) => void }) {
+interface Props {
+  onToken: (t: string) => void;
+  /** почему не получилось войти по Telegram; пусто, если Telegram просто не привязан */
+  problem?: string;
+}
+
+export default function Login({ onToken, problem }: Props) {
   const { t, lang, setLang } = useI18n();
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [forgot, setForgot] = useState(false);
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [household, setHousehold] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [canRegister, setCanRegister] = useState(false);
+
+  // Новые семьи обычно закрыты. Не узнали — кнопку просто не показываем
+  useEffect(() => {
+    api.registration().then((r) => setCanRegister(r.open), () => {});
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -34,6 +49,19 @@ export default function Login({ onToken }: { onToken: (t: string) => void }) {
     }
   }
 
+  if (forgot)
+    return (
+      <div className="center">
+        <div className="card auth stack">
+          <div className="row between">
+            <h1>{t.password.title}</h1>
+            <LangPicker onPick={setLang} />
+          </div>
+          <ResetByCode onToken={onToken} onBack={() => setForgot(false)} />
+        </div>
+      </div>
+    );
+
   return (
     <div className="center">
       <form className="card auth" onSubmit={submit}>
@@ -48,6 +76,7 @@ export default function Login({ onToken }: { onToken: (t: string) => void }) {
           </div>
         </div>
         <p className="muted">{t.tagline}</p>
+        {inTelegram && (problem ? <div className="error">{problem}</div> : <p className="note">{t.login.telegramHint}</p>)}
         {mode === "register" && (
           <>
             <label>
@@ -79,16 +108,23 @@ export default function Login({ onToken }: { onToken: (t: string) => void }) {
         <button className="primary" disabled={busy}>
           {mode === "login" ? t.login.signIn : t.login.create}
         </button>
-        <button
-          type="button"
-          className="link"
-          onClick={() => {
-            setMode(mode === "login" ? "register" : "login");
-            setError("");
-          }}
-        >
-          {mode === "login" ? t.login.toRegister : t.login.toLogin}
-        </button>
+        {mode === "login" && (
+          <button type="button" className="link" onClick={() => setForgot(true)}>
+            {t.login.forgot}
+          </button>
+        )}
+        {canRegister && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError("");
+            }}
+          >
+            {mode === "login" ? t.login.toRegister : t.login.toLogin}
+          </button>
+        )}
       </form>
     </div>
   );

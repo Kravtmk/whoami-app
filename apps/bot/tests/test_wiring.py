@@ -2,12 +2,15 @@ from telegram.ext import Application
 
 from bot import handlers
 from bot.api import NotLinked
+from bot.config import Settings
+
+SECRETS = {"telegram_bot_token": "123456:TEST", "bot_api_token": "x" * 16}
 
 
 def test_handlers_register():
     app = Application.builder().token("123456:TEST").build()
     handlers.register(app)
-    assert len(app.handlers[0]) == 21
+    assert len(app.handlers[0]) == 26
 
 
 async def test_health_server():
@@ -221,7 +224,7 @@ async def test_role_status_changes_from_its_card():
 
 
 async def test_account_and_sign_out(monkeypatch):
-    monkeypatch.setattr(handlers, "get_settings", lambda: type("S", (), {"web_url": "http://w"})())
+    monkeypatch.setattr(handlers, "get_settings", lambda: Settings(web_url="http://w", **SECRETS))
     ctx = _Ctx()
     upd = _Upd("Аккаунт")
     await handlers.free_text(upd, ctx)
@@ -238,3 +241,28 @@ async def test_account_and_sign_out(monkeypatch):
     upd = _Upd("/me")
     await handlers.account(upd, ctx)
     assert upd.effective_message.sent[-1][0].startswith("Вход не выполнен.")
+
+
+async def test_account_opens_the_app_only_in_private_chat(monkeypatch):
+    settings = Settings(web_url="https://w.example", **SECRETS)
+    monkeypatch.setattr(handlers, "get_settings", lambda: settings)
+    for chat, first in (("private", "https://w.example"), ("group", None)):
+        upd = _Upd("/me")
+        upd.effective_chat = type("C", (), {"type": chat})()
+        await handlers.account(upd, _Ctx())
+        button = upd.effective_message.sent[-1][1]["reply_markup"].inline_keyboard[0][0]
+        assert (button.web_app.url if button.web_app else None) == first
+
+
+async def test_menu_button_is_set_only_for_https(monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+
+    from bot import main
+
+    monkeypatch.setattr(main, "Api", lambda *a: AsyncMock())
+    for url, calls in (("https://w.example", 1), ("http://localhost:8080", 0)):
+        settings = Settings(web_url=url, **SECRETS)
+        monkeypatch.setattr(main, "get_settings", lambda s=settings: s)
+        app = MagicMock(bot=AsyncMock(), bot_data={})
+        await main.on_start(app)
+        assert app.bot.set_chat_menu_button.await_count == calls

@@ -12,8 +12,12 @@ def bot_token(monkeypatch):
     monkeypatch.setattr(get_settings(), "bot_api_token", BOT["X-Bot-Token"])
 
 
+def link_code(client, headers, password="secret-pass"):
+    return client.post("/telegram/link-code", headers=headers, json={"password": password})
+
+
 def link(client, headers, telegram_id=777):
-    code = client.post("/telegram/link-code", headers=headers).json()["code"]
+    code = link_code(client, headers).json()["code"]
     return client.post("/bot/link", headers=BOT, json={"telegram_id": telegram_id, "code": code})
 
 
@@ -30,7 +34,7 @@ def test_link_flow(client, papa):
 
 
 def test_code_is_single_use(client, papa):
-    code = client.post("/telegram/link-code", headers=papa).json()["code"]
+    code = link_code(client, papa).json()["code"]
     body = {"telegram_id": 1, "code": code}
     assert client.post("/bot/link", headers=BOT, json=body).status_code == 200
     assert client.post("/bot/link", headers=BOT, json=body).status_code == 404
@@ -42,7 +46,7 @@ def test_expired_code(client, papa):
     from app.db import get_engine
     from app.models import TelegramLinkCode
 
-    code = client.post("/telegram/link-code", headers=papa).json()["code"]
+    code = link_code(client, papa).json()["code"]
     with Session(get_engine()) as s:
         s.get(TelegramLinkCode, code).expires_at = datetime.now(UTC) - timedelta(minutes=1)
         s.commit()

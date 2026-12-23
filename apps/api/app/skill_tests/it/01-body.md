@@ -4,57 +4,55 @@ Senza preparazione e senza sconti. Ripetizioni di fila, senza fermarsi.
 
 ## Flessioni
 
-- Fare 1 flessione ^body-pushup-1
+- <1, nemmeno una volta ^body-pushup-0
   - source: PureGym, Regno Unito, 2023
-  - note: Livello minimo, 2 su 3
-- Fare 5 flessioni ^body-pushup-5
-  - note: Livello base, 4 su 7
-- Fare 10 flessioni ^body-pushup-11
+  - note: Nel sondaggio il 68% ne fa almeno una
+- 1–4 ripetizioni ^body-pushup-1
+- 5–10 ripetizioni ^body-pushup-5
+- 11–20 ripetizioni ^body-pushup-11
   - source: Gymless, USA, 2021
-  - note: Livello base, 1 su 2,2. Nel sondaggio: più di 10
-- Fare 20 flessioni ^body-pushup-21
-  - source: Gymless, USA, 2021
-  - note: Livello medio, 1 su 3,1. Nel sondaggio: più di 20
-- Fare 30 flessioni ^body-pushup-30
-  - note: Livello buono, 1 su 4
-- Fare 50 flessioni ^body-pushup-50
-  - source: Gymless, USA, 2021
-  - note: Livello avanzato, 1 su 8,5. Nel sondaggio: più di 50
-- Fare 100 flessioni ^body-pushup-100
-  - note: Resistenza eccezionale, 1 su 50
+  - note: Nel sondaggio: più di 10 il 46,2%, più di 20 il 32,2%
+- 21–30 ripetizioni ^body-pushup-21
+- 31–50 ripetizioni ^body-pushup-30
+- 51–100 ripetizioni ^body-pushup-50
+  - note: Nel sondaggio Gymless l’11,8% ne fa più di 50
+- >100 ripetizioni ^body-pushup-100
 
 ## Trazioni alla sbarra
 
-- Fare 1 trazione ^body-pullup-1
-  - note: Livello avanzato, 1 su 10
-- Fare 3 trazioni ^body-pullup-3
-  - note: Livello avanzato, 1 su 14
-- Fare 5 trazioni ^body-pullup-5
-  - note: Livello avanzato, 1 su 20
-- Fare 10 trazioni ^body-pullup-10
-  - note: Livello eccezionale, 1 su 50
-- Fare 15 trazioni ^body-pullup-15
-  - note: Livello eccezionale, 1 su 100
-- Fare 20 trazioni ^body-pullup-20
-  - note: Livello eccezionale, 1 su 250
-- Fare 30 trazioni ^body-pullup-30
-  - note: Livello eccezionale, 1 su 2.000
+- <1, nemmeno una volta ^body-pullup-0
+- 1–2 ripetizioni ^body-pullup-1
+- 3–4 ripetizioni ^body-pullup-3
+- 5–9 ripetizioni ^body-pullup-5
+- 10–14 ripetizioni ^body-pullup-10
+- 15–19 ripetizioni ^body-pullup-15
+- 20–30 ripetizioni ^body-pullup-20
+- >30 ripetizioni ^body-pullup-30
 
 ## Squat a corpo libero
 
-- Fare 1 squat ^body-squat-1
+- <1, nemmeno una volta ^body-squat-0
   - source: PureGym, Regno Unito, 2023
-  - note: Livello minimo, 3 su 4. Nel sondaggio: il 27% non ne fa nemmeno uno
-- Fare 10 squat ^body-squat-10
-  - note: Livello medio, 1 su 2,6. Nel sondaggio PureGym il 42% ne fa 6 o più
-- Fare 25 squat ^body-squat-25
-  - note: Livello medio, 1 su 3,4
-- Fare 50 squat ^body-squat-50
-  - note: Livello avanzato, 1 su 7,7
-- Fare 100 squat ^body-squat-100
-  - note: Livello eccezionale, 1 su 33
-- Fare 200 squat ^body-squat-200
-  - note: Livello eccezionale, 1 su 200
+- 1–9 ripetizioni ^body-squat-1
+  - note: Nel sondaggio PureGym il 42% ne fa 6 o più
+- 10–24 ripetizioni ^body-squat-10
+- 25–49 ripetizioni ^body-squat-25
+- 50–99 ripetizioni ^body-squat-50
+- 100–200 ripetizioni ^body-squat-100
+- >200 ripetizioni ^body-squat-200
+
+## Panca piana, una ripetizione
+
+- <20 kg, meno del bilanciere vuoto ^body-bench-0
+  - note: Conta anche il bilanciere: quello standard pesa 20 kg
+- 20–39 kg ^body-bench-20
+- 40–59 kg ^body-bench-40
+- 60–79 kg ^body-bench-60
+- 80–99 kg ^body-bench-80
+- 100–119 kg ^body-bench-100
+- 120–149 kg ^body-bench-120
+- 150–200 kg ^body-bench-150
+- >200 kg ^body-bench-200
 
 ## Plank
 
@@ -233,14 +231,11 @@ Senza preparazione e senza sconti. Ripetizioni di fila, senza fermarsi.
 
 ## Muscle-up alla sbarra
 
-- Fare 1 muscle-up ^body-muscleup-1
-  - note: Livello eccezionale, 1 su 100
-- Fare 3 muscle-up ^body-muscleup-3
-  - note: Livello eccezionale, 1 su 250
-- Fare 5 muscle-up ^body-muscleup-5
-  - note: Livello eccezionale, 1 su 670
-- Fare 10 muscle-up ^body-muscleup-10
-  - note: Livello eccezionale, 1 su 3.300
+- <1, nemmeno una volta ^body-muscleup-0
+- 1–2 ripetizioni ^body-muscleup-1
+- 3–4 ripetizioni ^body-muscleup-3
+- 5–10 ripetizioni ^body-muscleup-5
+- >10 ripetizioni ^body-muscleup-10
 
 ## Front lever
 
@@ -268,13 +263,13 @@ Senza preparazione e senza sconti. Ripetizioni di fila, senza fermarsi.
 
 ## Giocoleria con tre palline
 
-- Fare 3 lanci di fila ^body-juggling-3
-  - note: Livello buono, 1 su 4
-- Fare 10 lanci di fila ^body-juggling-10
-  - note: Livello buono, 1 su 6,7
-- Fare 30 lanci di fila ^body-juggling-30
-  - note: Livello avanzato, 1 su 12
-- Fare 100 lanci di fila ^body-juggling-100
-  - note: Livello eccezionale, 1 su 25
-- Fare 300 lanci di fila ^body-juggling-300
-  - note: Livello eccezionale, 1 su 67
+- Non ci riesco affatto ^body-juggling-0
+  - note: Nemmeno 3 lanci di fila
+- Fino a 10 sec ^body-juggling-3
+  - note: ≈ fino a 30 lanci
+- 10–30 sec ^body-juggling-30
+  - note: ≈ 30–90 lanci
+- 30–60 sec ^body-juggling-100
+  - note: ≈ 90–180 lanci
+- >60 sec ^body-juggling-300
+  - note: Un minuto sono ≈ 150–200 lanci con tre palline

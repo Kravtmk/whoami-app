@@ -48,6 +48,11 @@ def get_session() -> Iterator[Session]:
         yield session
 
 
+def new_session() -> Session:
+    """Сессия вне запроса: для работы после ответа."""
+    return _session_factory()()
+
+
 def ping() -> None:
     """Бросает исключение, если база недоступна."""
     with get_engine().connect() as conn:

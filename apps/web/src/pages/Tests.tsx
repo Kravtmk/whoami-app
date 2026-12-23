@@ -1,12 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
-import { byGroup, groupSummary, itemShare, resultLines } from "../skills";
+import { byGroup, canShare, groupSummary, itemShare, resultLines } from "../skills";
 import { CATEGORY_COLOR, type SkillItem, type SkillStatus, type SkillTest } from "../types";
 import { errorText, useAsync } from "../useAsync";
 
-const LADDER: SkillStatus[] = ["no", "claimed", "proven"];
-const YES_NO: SkillStatus[] = ["no", "claimed"];
+function buttons(kind: SkillTest["kind"], i: SkillItem): SkillStatus[] {
+  // выбор другой группы сам снимает прежний; «ни разу» проверять незачем
+  if (i.pick) return i.reach === null ? ["claimed"] : ["claimed", "proven"];
+  return kind === "ladder" ? ["no", "claimed", "proven"] : ["no", "claimed"];
+}
 
 /** В длинном тесте подгруппы свёрнуты, иначе до нужной долго листать. */
 const EXPANDED_UP_TO = 20;
@@ -33,6 +36,8 @@ export default function Tests() {
     setOpenId(id);
     setMsg("");
   }
+
+  const claimedText = { ladder: t.tests.can, checklist: t.tests.yes, choice: t.tests.mine };
 
   if (open)
     return (
@@ -70,17 +75,18 @@ export default function Tests() {
                           t.tests.estimate
                         )}
                         {i.note && `. ${i.note}`}
+                        {i.reach !== null && `. ${t.tests.atLeast(canShare(t, i) ?? "")}`}
                       </span>
                     </div>
                     <div className="seg small" role="group" aria-label={i.title}>
-                      {(open.kind === "ladder" ? LADDER : YES_NO).map((s) => (
+                      {buttons(open.kind, i).map((s) => (
                         <button
                           key={s}
                           className={i.status === s ? "active" : ""}
                           aria-pressed={i.status === s}
                           onClick={() => void answer(open, i, s)}
                         >
-                          {s === "no" ? t.tests.no : s === "proven" ? t.tests.proven : open.kind === "ladder" ? t.tests.can : t.tests.yes}
+                          {s === "no" ? t.tests.no : s === "proven" ? t.tests.proven : claimedText[i.pick ? "choice" : open.kind]}
                         </button>
                       ))}
                     </div>
@@ -124,7 +130,7 @@ function Result({ test }: { test: SkillTest }) {
         <span key={l.label} className="result">
           <span className="muted small">{l.label}: </span>
           {l.text}
-          {l.share !== null && <b> · {test.kind === "scale" ? t.tests.haveIt(l.share) : t.tests.canDo(l.share)}</b>}
+          {l.share !== null && <b> · {test.kind === "choice" ? t.tests.haveIt(l.share) : t.tests.canDo(l.share)}</b>}
         </span>
       ))}
     </span>

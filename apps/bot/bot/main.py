@@ -7,7 +7,7 @@
 import datetime as dt
 import logging
 
-from telegram import Update
+from telegram import MenuButtonWebApp, Update, WebAppInfo
 from telegram.ext import Application, ContextTypes
 
 from . import handlers
@@ -37,6 +37,14 @@ async def on_start(app: Application) -> None:
             await app.bot.set_my_commands(list(t.commands.items()), language_code=language_code)
     except Exception:  # noqa: BLE001 — без меню бот всё равно работает
         log.warning("set_my_commands failed")
+    # кнопка слева от поля ввода открывает сайт прямо в Telegram; команды остаются по «/»
+    if s.mini_app_url:
+        try:
+            await app.bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(s.app_button, WebAppInfo(s.mini_app_url))
+            )
+        except Exception:  # noqa: BLE001 — без кнопки бот всё равно работает
+            log.warning("set_chat_menu_button failed")
     jq = app.job_queue
     jq.run_repeating(check_api, interval=30, first=30, name="api-check")
     # Каждый час в :00 (UTC). API само решает, у кого сейчас местный час напоминания.

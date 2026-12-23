@@ -3,12 +3,23 @@
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .i18n import SLEEP_ROLE, Language
-from .models import DayLog, Role, RoleCategory, RoleStatus, Segment, User
-from .schemas import Period, WheelOut, WheelRole
+from .models import (
+    Achievement,
+    AchievementPhoto,
+    DayLog,
+    Highlight,
+    Role,
+    RoleCategory,
+    RoleStatus,
+    Segment,
+    SkillAnswer,
+    User,
+)
+from .schemas import ClearedOut, Period, WheelOut, WheelRole
 from .security import hash_password
 
 DAY_MINUTES = 24 * 60
@@ -50,6 +61,23 @@ def change_language(db: Session, user: User, language: Language) -> None:
     user.language = language
 
 
+def clear_statistics(db: Session, user: User, *, achievements: bool) -> ClearedOut:
+    """Стереть дни (отрезки и хайлайты) и ответы в тестах одного человека. Вернуть их нельзя."""
+    days = select(DayLog.id).where(DayLog.user_id == user.id)
+    db.execute(delete(Segment).where(Segment.day_log_id.in_(days)))
+    db.execute(delete(Highlight).where(Highlight.day_log_id.in_(days)))
+
+    def drop(table: type[DayLog] | type[SkillAnswer] | type[Achievement]) -> int:
+        return db.execute(delete(table).where(table.user_id == user.id)).rowcount
+
+    cleared = ClearedOut(days=drop(DayLog), answers=drop(SkillAnswer), achievements=0)
+    if achievements:
+        mine = select(Achievement.id).where(Achievement.user_id == user.id)
+        db.execute(delete(AchievementPhoto).where(AchievementPhoto.achievement_id.in_(mine)))
+        cleared.achievements = drop(Achievement)
+    return cleared
+
+
 def today_for(user: User) -> date:
     return datetime.now(ZoneInfo(user.timezone)).date()
 
@@ -61,6 +89,9 @@ def period_bounds(period: Period, anchor: date) -> tuple[date, date]:
     if period == "week":
         start = anchor - timedelta(days=anchor.weekday())
         return start, start + timedelta(days=6)
+    if period == "12weeks":  # эта неделя и 11 перед ней
+        start = anchor - timedelta(days=anchor.weekday(), weeks=11)
+        return start, start + timedelta(days=83)
     if period == "month":
         start = anchor.replace(day=1)
         next_month = (start + timedelta(days=32)).replace(day=1)

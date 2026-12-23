@@ -24,8 +24,8 @@ def answers_of(db: DB, user_id: int) -> dict[str, SkillAnswer]:
 
 def _rarest(items: list[Item]) -> Item | None:
     """Пункты без доли с остальными не сравнить, поэтому в итоге они не участвуют."""
-    known = [i for i in items if i.share is not None]
-    return min(known, key=lambda i: i.share or 0, default=None)
+    known = [i for i in items if i.can is not None]
+    return min(known, key=lambda i: i.can or 0, default=None)
 
 
 def render(test: SkillTest, answers: dict[str, SkillAnswer]) -> SkillTestOut:
@@ -33,10 +33,10 @@ def render(test: SkillTest, answers: dict[str, SkillAnswer]) -> SkillTestOut:
         return [i for i in test.items if i.id in answers and answers[i.id].status == wanted]
 
     proven = claimed = None
-    if test.kind is not TestKind.checklist:
+    if test.kind is TestKind.ladder:
         proven = _rarest(having(SkillStatus.proven))
         claimed = _rarest(having(SkillStatus.claimed))
-        if proven and claimed and (claimed.share or 0) >= (proven.share or 0):
+        if proven and claimed and (claimed.can or 0) >= (proven.can or 0):
             claimed = None
 
     return SkillTestOut(
@@ -53,6 +53,8 @@ def render(test: SkillTest, answers: dict[str, SkillAnswer]) -> SkillTestOut:
                 source=SourceOut.model_validate(i.source) if i.source else None,
                 note=i.note,
                 group=i.group,
+                pick=i.pick,
+                reach=i.reach,
                 status=answers[i.id].status if i.id in answers else None,
                 updated_at=answers[i.id].updated_at if i.id in answers else None,
             )
@@ -86,12 +88,18 @@ def answer(test_id: str, item_id: str, body: AnswerIn, user: CurrentUser, db: DB
     item = next((i for i in test.items if i.id == item_id), None) if test else None
     if test is None or item is None:
         raise Problem(status.HTTP_404_NOT_FOUND, "item_not_found")
+    if item.pick and body.status is SkillStatus.no:
+        raise Problem(422, "choice_only")
     if test.kind is not TestKind.ladder and body.status is SkillStatus.proven:
-        raise Problem(422, "yes_no_only")
+        raise Problem(422, "choice_only" if item.pick else "yes_no_only")
 
     # Блокируем человека: два быстрых нажатия не должны вставить одну строку дважды
     db.execute(select(User.id).where(User.id == user.id).with_for_update())
     answers = answers_of(db, user.id)
+    if item.pick and body.status:  # новый выбор заменяет прежний
+        for i in test.items:
+            if i.group == item.group and i is not item and i.id in answers:
+                db.delete(answers.pop(i.id))
     for i in _affected(test, item, body.status):
         old = answers.get(i.id)
         if body.status is None:

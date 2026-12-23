@@ -1,35 +1,43 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, setUnauthorizedHandler, token } from "./api";
+import { api, ApiError, setUnauthorizedHandler, token } from "./api";
 import Login from "./pages/Login";
 import Today from "./pages/Today";
 import WheelPage from "./pages/WheelPage";
 import Profile from "./pages/Profile";
 import Roles from "./pages/Roles";
 import Tests from "./pages/Tests";
+import Achievements from "./pages/Achievements";
+import SheetPage from "./pages/SheetPage";
 import Family from "./pages/Family";
+import Avatar, { forgetAvatars } from "./Avatar";
 import LangPicker from "./LangPicker";
 import ThemePicker from "./ThemePicker";
 import { useI18n, type Lang } from "./i18n";
+import { initData, inTelegram } from "./telegram";
 import type { Household, User } from "./types";
 import { errorText } from "./useAsync";
 
-const TABS = ["day", "wheel", "profile", "roles", "tests", "family"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = ["day", "wheel", "profile", "roles", "tests", "achievements", "family"] as const;
+// лист А4 открывается с колеса, своей вкладки у него нет
+type Tab = (typeof TABS)[number] | "sheet";
 // на этих вкладках можно смотреть другого члена семьи
 const WITH_MEMBER: Tab[] = ["day", "wheel", "profile"];
 
 export default function App() {
   const { t, setLang } = useI18n();
   const [error, setError] = useState("");
+  // почему не вышло войти по Telegram
+  const [telegramError, setTelegramError] = useState<unknown>(null);
   const [me, setMe] = useState<User | null>(null);
   const [household, setHousehold] = useState<Household | null>(null);
-  const [loading, setLoading] = useState(Boolean(token.get()));
+  const [loading, setLoading] = useState(inTelegram || Boolean(token.get()));
   const [tab, setTab] = useState<Tab>("day");
   // чей день, колесо и профиль смотрим: свои можно менять, чужие только читать
   const [viewId, setViewId] = useState<number | null>(null);
 
   const logout = useCallback(() => {
     token.clear();
+    forgetAvatars();
     setMe(null);
     setHousehold(null);
     setViewId(null);
@@ -51,12 +59,26 @@ export default function App() {
   useEffect(() => {
     setUnauthorizedHandler(logout);
     if (token.get()) void load();
+    else if (inTelegram) void enter();
+
+    async function enter() {
+      try {
+        token.set((await api.telegramLogin(initData)).access_token);
+      } catch (e) {
+        // не привязан — это не ошибка: страница входа сама объяснит, что делать
+        if (!(e instanceof ApiError && e.status === 404)) setTelegramError(e);
+        setLoading(false);
+        return;
+      }
+      await load();
+    }
   }, [load, logout]);
 
   if (loading) return <div className="center muted">{t.loading}</div>;
   if (!me || !household)
     return (
       <Login
+        problem={telegramError ? errorText(t, telegramError) : ""}
         onToken={(value) => {
           token.set(value);
           setLoading(true);
@@ -76,6 +98,12 @@ export default function App() {
     }
   }
 
+  // новую аватарку видно сразу и в шапке, и в «Семье»
+  function changeMe(u: User) {
+    setMe(u);
+    setHousehold((h) => h && { ...h, members: h.members.map((m) => (m.id === u.id ? u : m)) });
+  }
+
   const viewed = household.members.find((m) => m.id === viewId) ?? me;
   const readOnly = viewed.id !== me.id;
   const userParam = readOnly ? viewed.id : undefined;
@@ -88,28 +116,29 @@ export default function App() {
           {t.appName}
         </div>
         {household.members.length > 1 && WITH_MEMBER.includes(tab) && (
-          <select
-            className="who"
-            value={viewed.id}
-            onChange={(e) => setViewId(Number(e.target.value))}
-            aria-label={t.whose}
-          >
-            {household.members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.id === me.id ? `${m.name} (${t.me})` : m.name}
-              </option>
-            ))}
-          </select>
+          <div className="who">
+            <Avatar person={viewed} />
+            <select value={viewed.id} onChange={(e) => setViewId(Number(e.target.value))} aria-label={t.whose}>
+              {household.members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.id === me.id ? `${m.name} (${t.me})` : m.name}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         <LangPicker onPick={(l) => void pickLang(l)} />
         <ThemePicker />
-        <button className="link" onClick={logout}>
-          {t.signOut}
-        </button>
+        {/* в Telegram вход происходит сам, выйти — значит отвязать Telegram во вкладке «Семья» */}
+        {!inTelegram && (
+          <button className="link" onClick={logout}>
+            {t.signOut}
+          </button>
+        )}
       </header>
       <nav className="tabs">
         {TABS.map((id) => (
-          <button key={id} className={id === tab ? "tab active" : "tab"} onClick={() => setTab(id)}>
+          <button key={id} className={id === (tab === "sheet" ? "wheel" : tab) ? "tab active" : "tab"} onClick={() => setTab(id)}>
             {t.tabs[id]}
           </button>
         ))}
@@ -117,12 +146,14 @@ export default function App() {
       {error && <div className="error">{error}</div>}
       <main>
         {tab === "day" && <Today key={viewed.id} userId={userParam} readOnly={readOnly} who={viewed.name} />}
-        {tab === "wheel" && <WheelPage key={viewed.id} userId={userParam} />}
+        {tab === "wheel" && <WheelPage key={viewed.id} userId={userParam} onOpenSheet={() => setTab("sheet")} />}
+        {tab === "sheet" && <SheetPage onBack={() => setTab("wheel")} onOpenRoles={() => setTab("roles")} />}
         {tab === "profile" && (
-          <Profile key={viewed.id} userId={userParam} onOpenTests={() => setTab("tests")} />
+          <Profile key={viewed.id} person={viewed} userId={userParam} onPerson={changeMe} onOpenTests={() => setTab("tests")} />
         )}
         {tab === "roles" && <Roles />}
         {tab === "tests" && <Tests />}
+        {tab === "achievements" && <Achievements />}
         {tab === "family" && <Family me={me} household={household} onChanged={load} />}
       </main>
     </div>

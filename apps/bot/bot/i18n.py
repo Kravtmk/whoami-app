@@ -14,10 +14,13 @@ class Texts:
     btn_log: str
     btn_today: str
     btn_week: str
+    btn_tests: str
     btn_roles: str
     btn_account: str
+    btn_open_app: str
     hours: str
     minutes: str
+    decimal: str
     periods: dict[str, str]
 
     start_unlinked: str
@@ -79,6 +82,35 @@ class Texts:
     ask_category: str
     role_added: str
 
+    tests_title: str
+    tests_about: str
+    tests_private: str
+    tests_all: str
+    tests_topics: str
+    test_no_answers: str
+    test_answers: dict[str, str]
+    test_yes: str
+    test_claimed: str
+    test_nothing: str
+    test_none_yet: str
+    test_items: str
+    test_yes_of: str
+    test_yes_answered: str
+    test_can_do: str
+    test_have_it: str
+    test_same: str
+    test_estimate: str
+    test_unknown_share: str
+    test_pick_number: str
+    test_pick_group: str
+    test_not_chosen: str
+    test_at_least: str
+    test_saved: str
+    test_cleared: str
+    btn_test_go: str
+    btn_test_clear: str
+    btn_test_list: str
+
     commands: dict[str, str]
 
 
@@ -87,10 +119,13 @@ EN = Texts(
     btn_log="Log time",
     btn_today="Today",
     btn_week="Week",
+    btn_tests="Tests",
     btn_roles="Roles",
     btn_account="Account",
+    btn_open_app="Open the app",
     hours="h",
     minutes="min",
+    decimal=".",
     periods={"day": "Day", "week": "Week", "month": "Month", "year": "Year"},
     start_unlinked=(
         "You are not signed in.\n\n"
@@ -98,19 +133,20 @@ EN = Texts(
         "To start, link your account:\n"
         "1. Open {url} and sign in.\n"
         "2. In the “Family” tab, press “Get a code for the bot”.\n"
-        "3. Send me: /link 123456"
+        "3. Send me: /link 12345678"
     ),
     start_linked=(
         "{account}\n\n"
         "“{log}”: log time for a role\n"
         "“{today}”: what is logged today\n"
         "“{week}”: the wheel for the week\n"
+        "“{tests}”: what you can do, and how many people can too\n"
         "“{roles}”: your roles, add a new one\n"
         "“{account_btn}”: who is signed in, sign out\n\n"
         "Also: /month, /hl text for a highlight of the day, /undo to remove the last entry, "
         "/language to change the language."
     ),
-    link_usage="Send the code like this: /link 123456",
+    link_usage="Send the code like this: /link 12345678",
     link_failed="Could not link: {error}",
     linked="Done, Telegram is linked.\n{account}\n\nPress “{roles}” to see and add your roles.",
     failed="That did not work: {error}",
@@ -181,12 +217,41 @@ EN = Texts(
     role_name_taken="You already have the role “{role}”. Type another name.",
     ask_category="“{role}”: which category?",
     role_added="The role “{role}” is added and turned on.",
+    tests_title="Tests",
+    tests_about="What you can do, and how many people can do the same. Only you see your answers.",
+    tests_private="Tests work only in our private chat: here everyone would see your answers.",
+    tests_all="All tests",
+    tests_topics="Topics",
+    test_no_answers="No answers yet",
+    test_answers={"no": "No", "claimed": "I can", "proven": "Proven"},
+    test_yes="Yes",
+    test_claimed="Not proven",
+    test_nothing="nothing yet",
+    test_none_yet="Not yet",
+    test_items="Items: {n}",
+    test_yes_of="Yes: {yes} of {all}",
+    test_yes_answered="{yes} of {all} answered",
+    test_can_do="{share} can do this",
+    test_have_it="{share} have this much",
+    test_same="true for {share}",
+    test_estimate="An estimate, there is no survey",
+    test_unknown_share="Share unknown",
+    test_pick_number="Press an item’s number to answer or change the answer.",
+    test_pick_group="Press the number of your group. A new choice replaces the old one.",
+    test_not_chosen="Not chosen yet",
+    test_at_least="This much or more: {share}",
+    test_saved="Saved: {item} — {answer}",
+    test_cleared="Answer removed: {item}",
+    btn_test_go="Answer in order",
+    btn_test_clear="Remove the answer",
+    btn_test_list="To the list",
     commands={
         "start": "Start and show the buttons",
         "log": "Log time",
         "today": "What is logged today",
         "week": "Wheel for the week",
         "month": "Wheel for the month",
+        "tests": "What you can do, and how many people can too",
         "roles": "Your roles, add a new one",
         "me": "Who is signed in, sign out",
         "hl": "Highlight of the day: /hl text",
@@ -201,10 +266,13 @@ RU = Texts(
     btn_log="Внести время",
     btn_today="Сегодня",
     btn_week="Неделя",
+    btn_tests="Тесты",
     btn_roles="Роли",
     btn_account="Аккаунт",
+    btn_open_app="Открыть приложение",
     hours="ч",
     minutes="мин",
+    decimal=",",
     periods={"day": "День", "week": "Неделя", "month": "Месяц", "year": "Год"},
     start_unlinked=(
         "Вход не выполнен.\n\n"
@@ -212,19 +280,20 @@ RU = Texts(
         "Чтобы начать, привяжи аккаунт:\n"
         "1. Открой {url} и войди.\n"
         "2. Во вкладке «Семья» нажми «Получить код для бота».\n"
-        "3. Пришли мне: /link 123456"
+        "3. Пришли мне: /link 12345678"
     ),
     start_linked=(
         "{account}\n\n"
         "«{log}» — внести время по роли\n"
         "«{today}» — что уже внесено за день\n"
         "«{week}» — колесо за неделю\n"
+        "«{tests}» — что ты можешь и у скольких людей так же\n"
         "«{roles}» — твои роли, добавить новую\n"
         "«{account_btn}» — кто сейчас в боте, выйти\n\n"
         "Ещё: /month, /hl текст — хайлайт дня, /undo — убрать последний отрезок, "
         "/language — сменить язык."
     ),
-    link_usage="Пришли код так: /link 123456",
+    link_usage="Пришли код так: /link 12345678",
     link_failed="Не получилось привязать: {error}",
     linked=(
         "Готово, Telegram привязан.\n{account}\n\nНажми «{roles}», чтобы увидеть и добавить роли."
@@ -297,12 +366,41 @@ RU = Texts(
     role_name_taken="Роль «{role}» у тебя уже есть. Напиши другое название.",
     ask_category="«{role}»: какая категория?",
     role_added="Роль «{role}» добавлена и включена.",
+    tests_title="Тесты",
+    tests_about="Что ты можешь и у скольких людей так же. Ответы видишь только ты.",
+    tests_private="Тесты работают только в личном чате со мной: здесь твои ответы увидели бы все.",
+    tests_all="Все тесты",
+    tests_topics="К темам",
+    test_no_answers="Ответов пока нет",
+    test_answers={"no": "Нет", "claimed": "Могу", "proven": "Проверено"},
+    test_yes="Да",
+    test_claimed="На словах",
+    test_nothing="пока ничего",
+    test_none_yet="Пока нет",
+    test_items="Пунктов: {n}",
+    test_yes_of="Да: {yes} из {all}",
+    test_yes_answered="{yes} из {all} отвеченных",
+    test_can_do="так могут {share}",
+    test_have_it="столько у {share}",
+    test_same="так у {share}",
+    test_estimate="Оценка, опроса нет",
+    test_unknown_share="Доля неизвестна",
+    test_pick_number="Нажми номер пункта, чтобы ответить или поменять ответ.",
+    test_pick_group="Нажми номер своей группы. Новый выбор заменит прежний.",
+    test_not_chosen="Пока не выбрано",
+    test_at_least="Столько или больше: {share}",
+    test_saved="Записал: {item} — {answer}",
+    test_cleared="Ответ убран: {item}",
+    btn_test_go="Отвечать по порядку",
+    btn_test_clear="Убрать ответ",
+    btn_test_list="К списку",
     commands={
         "start": "Начать и показать кнопки",
         "log": "Внести время",
         "today": "Что внесено за сегодня",
         "week": "Колесо за неделю",
         "month": "Колесо за месяц",
+        "tests": "Что ты можешь и у скольких людей так же",
         "roles": "Твои роли, добавить новую",
         "me": "Кто сейчас в боте, выйти",
         "hl": "Хайлайт дня: /hl текст",
@@ -317,10 +415,13 @@ IT = Texts(
     btn_log="Registra tempo",
     btn_today="Oggi",
     btn_week="Settimana",
+    btn_tests="Test",
     btn_roles="Ruoli",
     btn_account="Account",
+    btn_open_app="Apri l’app",
     hours="h",
     minutes="min",
+    decimal=",",
     periods={"day": "Giorno", "week": "Settimana", "month": "Mese", "year": "Anno"},
     start_unlinked=(
         "Accesso non effettuato.\n\n"
@@ -328,19 +429,20 @@ IT = Texts(
         "Per iniziare, collega il tuo account:\n"
         "1. Apri {url} e accedi.\n"
         "2. Nella scheda «Famiglia» premi «Ottieni il codice per il bot».\n"
-        "3. Mandami: /link 123456"
+        "3. Mandami: /link 12345678"
     ),
     start_linked=(
         "{account}\n\n"
         "«{log}»: registra il tempo per un ruolo\n"
         "«{today}»: cosa hai registrato oggi\n"
         "«{week}»: la ruota della settimana\n"
+        "«{tests}»: cosa sai fare e quante persone come te\n"
         "«{roles}»: i tuoi ruoli, aggiungine uno\n"
         "«{account_btn}»: chi è collegato, esci\n\n"
         "Inoltre: /month, /hl testo per un momento del giorno, /undo per togliere l’ultima voce, "
         "/language per cambiare lingua."
     ),
-    link_usage="Manda il codice così: /link 123456",
+    link_usage="Manda il codice così: /link 12345678",
     link_failed="Collegamento non riuscito: {error}",
     linked=(
         "Fatto, Telegram è collegato.\n{account}\n\nPremi «{roles}» per vedere e aggiungere ruoli."
@@ -412,12 +514,41 @@ IT = Texts(
     role_name_taken="Hai già il ruolo «{role}». Scrivi un altro nome.",
     ask_category="«{role}»: quale categoria?",
     role_added="Il ruolo «{role}» è aggiunto e attivo.",
+    tests_title="Test",
+    tests_about="Cosa sai fare e quante persone sanno fare lo stesso. Le risposte le vedi solo tu.",
+    tests_private="I test funzionano solo nella nostra chat privata: qui li vedrebbero tutti.",
+    tests_all="Tutti i test",
+    tests_topics="Ai temi",
+    test_no_answers="Ancora nessuna risposta",
+    test_answers={"no": "No", "claimed": "Ci riesco", "proven": "Verificato"},
+    test_yes="Sì",
+    test_claimed="A parole",
+    test_nothing="ancora niente",
+    test_none_yet="Non ancora",
+    test_items="Voci: {n}",
+    test_yes_of="Sì: {yes} su {all}",
+    test_yes_answered="{yes} su {all} con risposta",
+    test_can_do="ci riesce il {share}",
+    test_have_it="ce l’ha il {share}",
+    test_same="vale per il {share}",
+    test_estimate="Una stima, non c’è un sondaggio",
+    test_unknown_share="Quota sconosciuta",
+    test_pick_number="Premi il numero di una voce per rispondere o cambiare la risposta.",
+    test_pick_group="Premi il numero del tuo gruppo. La nuova scelta sostituisce la precedente.",
+    test_not_chosen="Non ancora scelto",
+    test_at_least="Così o di più: {share}",
+    test_saved="Salvato: {item} — {answer}",
+    test_cleared="Risposta tolta: {item}",
+    btn_test_go="Rispondi in ordine",
+    btn_test_clear="Togli la risposta",
+    btn_test_list="All’elenco",
     commands={
         "start": "Inizia e mostra i pulsanti",
         "log": "Registra tempo",
         "today": "Cosa hai registrato oggi",
         "week": "Ruota della settimana",
         "month": "Ruota del mese",
+        "tests": "Cosa sai fare e quante persone come te",
         "roles": "I tuoi ruoli, aggiungine uno",
         "me": "Chi è collegato, esci",
         "hl": "Momento del giorno: /hl testo",

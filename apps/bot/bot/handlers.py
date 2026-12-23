@@ -7,14 +7,17 @@ from telegram import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
+    LinkPreviewOptions,
     ReplyKeyboardMarkup,
     Update,
+    WebAppInfo,
 )
+from telegram.constants import ChatType, ParseMode
 from telegram.error import BadRequest
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, filters
 from telegram.ext import MessageHandler as Msg
 
-from . import texts
+from . import skills, texts
 from .api import Api, ApiError, NotLinked
 from .config import get_settings
 from .i18n import LANGUAGES, Texts, pick
@@ -27,7 +30,11 @@ MENUS = {
         [
             [KeyboardButton(t.btn_log)],
             [KeyboardButton(t.btn_today), KeyboardButton(t.btn_week)],
-            [KeyboardButton(t.btn_roles), KeyboardButton(t.btn_account)],
+            [
+                KeyboardButton(t.btn_tests),
+                KeyboardButton(t.btn_roles),
+                KeyboardButton(t.btn_account),
+            ],
         ],
         resize_keyboard=True,
     )
@@ -187,6 +194,7 @@ async def free_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) ->
         "log": choose_role,
         "today": today,
         "week": week,
+        "tests": show_tests,
         "roles": show_roles,
         "account": account,
     }.get(texts.button(text) or "")
@@ -297,8 +305,12 @@ async def account(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> N
     me = await api(ctx).me(tg_id(update))
     household = await api(ctx).household(tg_id(update))
     text = t.account.format(name=me["name"], login=me["login"], household=household["name"])
-    button = InlineKeyboardButton(t.btn_sign_out, callback_data="out:ask")
-    await update.effective_message.reply_text(text, reply_markup=InlineKeyboardMarkup([[button]]))
+    rows = [[InlineKeyboardButton(t.btn_sign_out, callback_data="out:ask")]]
+    url = get_settings().mini_app_url
+    # такие кнопки Telegram разрешает только в личном чате
+    if url and update.effective_chat.type == ChatType.PRIVATE:
+        rows.insert(0, [InlineKeyboardButton(t.btn_open_app, web_app=WebAppInfo(url))])
+    await update.effective_message.reply_text(text, reply_markup=InlineKeyboardMarkup(rows))
 
 
 @command("sign_out")
@@ -415,6 +427,162 @@ async def picked_category(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Tex
     await reply(update, text, reply_markup=InlineKeyboardMarkup(rows))
 
 
+# --- тесты ---
+
+
+async def show(update: Update, text: str, rows: list[list[InlineKeyboardButton]]) -> None:
+    """Экран теста: разметка нужна для ссылок на источники, их превью только мешает."""
+    await reply(
+        update,
+        text,
+        reply_markup=InlineKeyboardMarkup(rows),
+        parse_mode=ParseMode.HTML,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
+
+
+async def only_private(update: Update, t: Texts) -> bool:
+    """Ответы видит только их автор, поэтому в группе тесты не показываем."""
+    if update.effective_chat.type == ChatType.PRIVATE:
+        return True
+    if update.callback_query:  # чужое сообщение не трогаем, пишем только нажавшему
+        await update.callback_query.answer(t.tests_private, show_alert=True)
+    else:
+        await reply(update, t.tests_private)
+    return False
+
+
+async def tests_screen(update: Update, t: Texts, tests: list[dict]) -> None:
+    rows = [[InlineKeyboardButton(x["title"], callback_data=f"t:{x['id']}")] for x in tests]
+    await show(update, skills.tests_summary(t, tests), rows)
+
+
+async def test_screen(update: Update, t: Texts, test: dict) -> None:
+    """Темы теста. Если тем нет, сразу пункты."""
+    topics = skills.topics(test)
+    if len(topics) == 1:
+        await topic_screen(update, t, test, topics[0])
+        return
+    buttons = [
+        InlineKeyboardButton(skills.topic_button(test, x), callback_data=f"g:{x.items[0]['id']}")
+        for x in topics
+    ]
+    rows = [[b] for b in buttons]
+    rows.append([InlineKeyboardButton(t.tests_all, callback_data="tests")])
+    await show(update, skills.test_summary(t, test), rows)
+
+
+async def topic_screen(
+    update: Update, t: Texts, test: dict, topic: skills.Topic, done: str = ""
+) -> None:
+    choice = skills.picks(topic)  # выбрать группу можно сразу, отдельный экран пункта не нужен
+
+    def press(item: dict) -> str:
+        # повторное нажатие на свою группу не понижает «Проверено»
+        return f"a:{item['id']}:{item['status'] or 'claimed'}" if choice else f"i:{item['id']}"
+
+    numbers = [
+        InlineKeyboardButton(str(n), callback_data=press(item))
+        for n, item in enumerate(topic.items, 1)
+    ]
+    rows = [numbers[i : i + 5] for i in range(0, len(numbers), 5)]
+    first = skills.next_unanswered(topic)
+    if choice:
+        mine = skills.chosen(topic)
+        if mine:
+            if mine["reach"] is not None and mine["status"] == "claimed":
+                proven = t.test_answers["proven"]
+                rows.append([InlineKeyboardButton(proven, callback_data=f"a:{mine['id']}:proven")])
+            clear = InlineKeyboardButton(t.btn_test_clear, callback_data=f"a:{mine['id']}:clear")
+            rows.append([clear])
+    elif first:
+        rows.insert(0, [InlineKeyboardButton(t.btn_test_go, callback_data=f"i:{first['id']}")])
+    if len(skills.topics(test)) > 1:
+        back = InlineKeyboardButton(t.tests_topics, callback_data=f"t:{test['id']}")
+    else:
+        back = InlineKeyboardButton(t.tests_all, callback_data="tests")
+    rows.append([back])
+    await show(update, done + skills.topic_summary(t, test, topic), rows)
+
+
+async def item_screen(
+    update: Update, t: Texts, test: dict, topic: skills.Topic, item: dict, done: str = ""
+) -> None:
+    rows = [
+        [
+            InlineKeyboardButton(title, callback_data=f"a:{item['id']}:{status}")
+            for status, title in skills.answers(t, test).items()
+            if status != item["status"]
+        ],
+        [InlineKeyboardButton(t.btn_test_list, callback_data=f"g:{topic.items[0]['id']}")],
+    ]
+    if item["status"]:
+        clear = InlineKeyboardButton(t.btn_test_clear, callback_data=f"a:{item['id']}:clear")
+        rows.insert(1, [clear])
+    await show(update, done + skills.item_card(t, test, topic, item), rows)
+
+
+@command("tests")
+async def show_tests(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
+    if await only_private(update, t):
+        await tests_screen(update, t, await api(ctx).tests(tg_id(update)))
+
+
+@command("open_test")
+async def open_test(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
+    if not await only_private(update, t):
+        return
+    test_id = update.callback_query.data.split(":")[1]
+    tests = await api(ctx).tests(tg_id(update))
+    test = next((x for x in tests if x["id"] == test_id), None)
+    if test is None:  # тест убрали из каталога, а сообщение в чате осталось
+        await tests_screen(update, t, tests)
+        return
+    await test_screen(update, t, test)
+
+
+@command("open_item")
+async def open_item(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
+    """Тема (g) или один её пункт (i). Обоих находим по id пункта: он в каталоге не меняется."""
+    if not await only_private(update, t):
+        return
+    what, item_id = update.callback_query.data.split(":")
+    tests = await api(ctx).tests(tg_id(update))
+    found = skills.find(tests, item_id)
+    if found is None:
+        await tests_screen(update, t, tests)
+    elif what == "g" or skills.picks(found.topic):
+        await topic_screen(update, t, found.test, found.topic)
+    else:
+        await item_screen(update, t, found.test, found.topic, found.item)
+
+
+@command("test_answer")
+async def answer_test(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
+    """Записать ответ и сразу показать следующий пункт темы без ответа."""
+    if not await only_private(update, t):
+        return
+    _, item_id, status = update.callback_query.data.split(":")
+    new = None if status == "clear" else status
+    tests = await api(ctx).tests(tg_id(update))
+    found = skills.find(tests, item_id)
+    if found is None:
+        await tests_screen(update, t, tests)
+        return
+    test = await api(ctx).answer_test(tg_id(update), found.test["id"], item_id, new)
+    found = skills.find([test], item_id)
+    if skills.picks(found.topic):  # что выбрано, видно на самом экране
+        await topic_screen(update, t, found.test, found.topic)
+        return
+    done = skills.saved(t, found.test, found.item)
+    # убранный ответ не предлагаем тут же заново: возвращаемся к списку
+    following = skills.next_unanswered(found.topic, after=found.item) if new else None
+    if following:
+        await item_screen(update, t, found.test, found.topic, following, done)
+    else:
+        await topic_screen(update, t, found.test, found.topic, done)
+
+
 # --- напоминание ---
 
 
@@ -447,6 +615,13 @@ def register(app: Application) -> None:
     app.add_handler(CommandHandler("language", choose_language))
     app.add_handler(CommandHandler("me", account))
     app.add_handler(CommandHandler("roles", show_roles))
+    app.add_handler(CommandHandler("tests", show_tests))
+    app.add_handler(CallbackQueryHandler(show_tests, pattern=r"^tests$"))
+    app.add_handler(CallbackQueryHandler(open_test, pattern=r"^t:[\w-]+$"))
+    app.add_handler(CallbackQueryHandler(open_item, pattern=r"^[gi]:[A-Za-z0-9-]+$"))
+    app.add_handler(
+        CallbackQueryHandler(answer_test, pattern=r"^a:[A-Za-z0-9-]+:(no|claimed|proven|clear)$")
+    )
     app.add_handler(CallbackQueryHandler(sign_out, pattern=r"^out:(ask|yes|no)$"))
     app.add_handler(CallbackQueryHandler(show_roles, pattern=r"^roles$"))
     app.add_handler(CallbackQueryHandler(open_role, pattern=r"^o:\d+$"))

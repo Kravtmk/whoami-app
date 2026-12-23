@@ -1,4 +1,4 @@
-"""Роли: у каждого человека свои. Без целевых процентов: только вкл / пауза / выкл."""
+"""Роли: у каждого свои, вкл / пауза / выкл. Идеал — своя желаемая доля, без оценки."""
 
 from fastapi import APIRouter, Response, status
 from sqlalchemy import select
@@ -28,9 +28,12 @@ def _commit_or_conflict(db: DB) -> None:
 
 
 @router.get("", response_model=list[RoleOut])
-def list_roles(user: ViewedUser, db: DB) -> list[Role]:
+def list_roles(user: ViewedUser, me: CurrentUser, db: DB) -> list[RoleOut]:
     query = select(Role).where(Role.user_id == user.id).order_by(Role.sort, Role.id)
-    return list(db.scalars(query))
+    roles = [RoleOut.model_validate(r) for r in db.scalars(query)]
+    if user.id != me.id:  # время семья видит, а чего человек хотел бы — его дело
+        roles = [r.model_copy(update={"ideal": None}) for r in roles]
+    return roles
 
 
 @router.post("", response_model=RoleOut, status_code=201)
@@ -45,7 +48,7 @@ def create_role(body: RoleIn, user: CurrentUser, db: DB) -> Role:
 def update_role(role_id: int, body: RolePatch, user: CurrentUser, db: DB) -> Role:
     role = own_role(db, user.id, role_id)
     for field, value in body.model_dump(exclude_unset=True).items():
-        if value is None and field not in ("color",):
+        if value is None and field not in ("color", "ideal"):
             continue
         setattr(role, field, value)
     _commit_or_conflict(db)

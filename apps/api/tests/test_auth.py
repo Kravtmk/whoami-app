@@ -1,3 +1,4 @@
+from app.config import get_settings
 from tests.conftest import register
 
 
@@ -61,3 +62,21 @@ def test_other_household_is_invisible(client, papa):
     stranger_id = client.get("/me", headers=stranger).json()["id"]
     assert client.get(f"/roles?user_id={stranger_id}", headers=papa).status_code == 404
     assert client.get(f"/days/today?user_id={stranger_id}", headers=papa).status_code == 404
+
+
+def test_registration_closes_after_first_family(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "registration_open", False)
+    assert client.get("/auth/registration").json() == {"open": True}
+    papa = register(client)
+
+    assert client.get("/auth/registration").json() == {"open": False}
+    r = client.post(
+        "/auth/register",
+        json={"household_name": "X", "name": "X", "login": "stranger", "password": "12345678"},
+    )
+    assert r.status_code == 403
+    assert r.json()["code"] == "registration_closed"
+
+    # админ по-прежнему добавляет своих
+    member = {"name": "Сын", "login": "son", "password": "son-pass-1"}
+    assert client.post("/household/members", headers=papa, json=member).status_code == 201

@@ -21,10 +21,23 @@ def test_catalog_is_consistent():
     assert len({t.id for t in CATALOG}) == len(CATALOG)
     for t in CATALOG:
         assert all(0 < i.share <= 100 for i in t.items if i.share is not None)
+        if t.kind is TestKind.choice:  # группы людей: вместе это все
+            for group in {i.group for i in t.items}:
+                assert sum(i.share for i in t.items if i.group == group) == pytest.approx(100)
+            assert all(i.chain is None and i.pick for i in t.items)
+            continue
+        if t.kind is TestKind.checklist:  # привычки без уровня: порядок ни на что не влияет
+            assert all(i.chain is None for i in t.items)
+            continue
         # от частых к редким: на порядке держатся цепочки и подпись подгруппы
         for key in ("chain", "group"):
             for value in {getattr(i, key) for i in t.items} - {None, ""}:
-                shares = [i.share for i in t.items if getattr(i, key) == value and i.share]
+                members = [i for i in t.items if getattr(i, key) == value]
+                if members[0].pick:
+                    assert all(i.pick and i.chain is None for i in members)
+                    assert sum(i.share for i in members) == pytest.approx(100)
+                    members = members[1:]  # «<1» — не навык, доли «столько или больше» у него нет
+                shares = [i.can for i in members if i.can]
                 assert shares == sorted(shares, reverse=True)
 
 
@@ -35,7 +48,19 @@ def test_old_item_ids_are_alive():
     kept += " body-pushup-50 body-pushup-100 body-toes body-run-mile body-run-8km body-handstand"
     kept += " it-phone it-files it-install it-settings it-excel it-windows it-code it-linux"
     kept += " it-deploy it-cloud english-talk english-good money-400 sleep-7h"
+    kept += " hands-wound hands-swim hands-compass hands-cpr hands-weather hands-engine"
     assert set(kept.split()) <= ids
+
+
+@pytest.mark.parametrize("language", Language)
+def test_shares_of_children_name_the_age(language):
+    """Процент про детей без возраста ничего не говорит, а без источника это гадание."""
+    teenager = next(t for t in CATALOGS[language] if t.id == "teenager")
+    shares = [i for i in teenager.items if i.share is not None]
+    assert shares
+    for i in shares:
+        assert i.source, i.id
+        assert any(c.isdigit() for c in i.note), i.id
 
 
 MD = """---
@@ -81,6 +106,7 @@ def test_md_format():
         ("https://example.org/a_(b)", "javascript:alert(1)", "строка 11"),
         ("work", "space", "space"),
         ("id: x\n", "", "id"),
+        ("- No share", "type: choice\n- No share", "строка 14"),  # только сразу под подгруппой
     ],
 )
 def test_md_errors_name_the_place(old, new, message):
@@ -117,6 +143,45 @@ def test_only_russian_catalog_has_cyrillic():
         assert any("а" <= c <= "я" for c in text.lower()) == (language == "ru"), language
 
 
+def test_rep_scales_start_below_one_and_end_with_more():
+    body = next(t for t in CATALOGS[Language.ru] if t.id == "body")
+    scales = {}
+    for i in body.items:
+        if i.pick:
+            scales.setdefault(i.group, []).append(i)
+    ends = [(s[0].title.split(",")[0], s[-1].title) for s in scales.values()]
+    assert ends == [
+        ("<1", ">100 раз"),
+        ("<1", ">30 раз"),
+        ("<1", ">200 раз"),
+        ("<20 кг", ">200 кг"),
+        ("<1", ">10 раз"),
+        ("Совсем не могу", ">60 сек."),
+    ]
+    reach = {i.id: i.reach for i in body.items}
+    # сходится с опросом: больше 10, больше 20 и больше 50 отжиманий
+    assert [reach[f"body-pushup-{n}"] for n in (11, 21, 50)] == [46.2, 32.2, 11.8]
+    assert reach["body-pushup-0"] is None
+
+
+def test_one_group_per_exercise(client, papa):
+    put(client, papa, "body", "body-bench-150", "claimed")
+    put(client, papa, "body", "body-pullup-0", "claimed")
+    t = put(client, papa, "body", "body-bench-80", "claimed").json()
+    answered = {i: s for i, s in statuses(t).items() if s}
+    assert answered == {"body-pullup-0": "claimed", "body-bench-80": "claimed"}
+    assert t["best_claimed"] == "body-bench-80"
+    t = put(client, papa, "body", "body-bench-80", "proven").json()
+    assert (t["best_proven"], t["best_claimed"]) == ("body-bench-80", None)
+    assert put(client, papa, "body", "body-bench-80", "no").status_code == 422
+
+
+def test_zero_is_an_answer_but_not_a_skill(client, papa):
+    t = put(client, papa, "body", "body-pushup-0", "claimed").json()
+    assert statuses(t)["body-pushup-0"] == "claimed"
+    assert t["best_claimed"] is None
+
+
 def test_answers_survive_language_change(client, papa):
     put(client, papa, "body", "body-pushup-30", "proven")
     before = client.get("/tests", headers=papa).json()[0]
@@ -127,12 +192,27 @@ def test_answers_survive_language_change(client, papa):
     assert after["best_proven"] == "body-pushup-30"
 
 
-def test_scale_is_yes_or_no(client, papa):
-    t = put(client, papa, "income", "income-home-1100", "claimed").json()
-    assert t["best_claimed"] == "income-home-1100"
-    assert statuses(t)["income-home-110"] == "claimed"
-    assert statuses(t)["income-home-1800"] is None
-    assert put(client, papa, "income", "income-home-1100", "proven").status_code == 422
+def chosen(test):
+    assert set(statuses(test).values()) <= {None, "claimed"}
+    return [i for i, s in statuses(test).items() if s]
+
+
+def test_choice_keeps_one_group_in_each_part(client, papa):
+    put(client, papa, "income", "income-own-1000-2000", "claimed")
+    put(client, papa, "income", "income-home-200-300", "claimed")
+    t = put(client, papa, "income", "income-home-500-1000", "claimed").json()
+    assert chosen(t) == ["income-home-500-1000", "income-own-1000-2000"]
+    assert t["best_claimed"] is None
+    # повтор ничего не меняет, а вторая часть и другие тесты от выбора не зависят
+    put(client, papa, "it", "it-linux", "claimed")
+    t = put(client, papa, "income", "income-home-500-1000", "claimed").json()
+    assert chosen(t) == ["income-home-500-1000", "income-own-1000-2000"]
+    assert statuses(client.get("/tests", headers=papa).json()[1])["it-linux"] == "claimed"
+
+    t = put(client, papa, "income", "income-home-500-1000", None).json()
+    assert chosen(t) == ["income-own-1000-2000"]
+    for status in ("no", "proven"):
+        assert put(client, papa, "income", "income-home-0-50", status).status_code == 422
 
 
 def test_unknown_by_default(client, papa):
@@ -147,18 +227,18 @@ def test_requires_login(client):
 
 
 def test_chain_fills_easier_and_harder(client, papa):
-    put(client, papa, "body", "body-pushup-30", "proven")
-    t = put(client, papa, "body", "body-pushup-50", "claimed").json()
+    put(client, papa, "body", "body-plank-60", "proven")
+    t = put(client, papa, "body", "body-plank-120", "claimed").json()
     s = statuses(t)
-    assert s["body-pushup-1"] == s["body-pushup-30"] == "proven"  # не понизилось
-    assert s["body-pushup-50"] == "claimed"
-    assert s["body-pushup-100"] is None
+    assert s["body-plank-15"] == s["body-plank-60"] == "proven"  # не понизилось
+    assert s["body-plank-120"] == "claimed"
+    assert s["body-plank-180"] is None
     assert s["body-run-mile"] is None  # другая цепочка
-    assert (t["best_proven"], t["best_claimed"]) == ("body-pushup-30", "body-pushup-50")
+    assert (t["best_proven"], t["best_claimed"]) == ("body-plank-60", "body-plank-120")
 
-    s = statuses(put(client, papa, "body", "body-pushup-30", "no").json())
-    assert s["body-pushup-21"] == "proven"
-    assert s["body-pushup-30"] == s["body-pushup-50"] == s["body-pushup-100"] == "no"
+    s = statuses(put(client, papa, "body", "body-plank-60", "no").json())
+    assert s["body-plank-30"] == "proven"
+    assert s["body-plank-60"] == s["body-plank-120"] == s["body-plank-180"] == "no"
 
 
 def test_claimed_hidden_when_proven_is_rarer(client, papa):

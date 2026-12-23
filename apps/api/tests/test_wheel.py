@@ -11,6 +11,7 @@ from tests.test_days import make_role, sleep_role
     [
         ("day", date(2026, 12, 20), date(2026, 12, 20), date(2026, 12, 20)),
         ("week", date(2026, 12, 20), date(2026, 12, 14), date(2026, 12, 20)),  # вс → пн..вс
+        ("12weeks", date(2026, 12, 20), date(2026, 9, 28), date(2026, 12, 20)),
         ("month", date(2026, 2, 10), date(2026, 2, 1), date(2026, 2, 28)),
         ("month", date(2026, 12, 31), date(2026, 12, 1), date(2026, 12, 31)),
         ("year", date(2026, 6, 1), date(2026, 1, 1), date(2026, 12, 31)),

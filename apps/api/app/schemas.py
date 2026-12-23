@@ -39,6 +39,10 @@ class RegisterIn(_TZ):
     language: Language = DEFAULT_LANGUAGE
 
 
+class RegistrationOut(BaseModel):
+    open: bool
+
+
 class MemberIn(_TZ):
     name: str = Name
     login: str = Login
@@ -62,6 +66,7 @@ class UserOut(BaseModel):
     is_admin: bool
     household_id: int
     telegram_linked: bool = False
+    avatar_at: datetime | None = Field(default=None, description="null — аватарки нет")
 
 
 class HouseholdOut(BaseModel):
@@ -73,6 +78,36 @@ class HouseholdOut(BaseModel):
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"  # noqa: S105 — тип токена, не секрет
+
+
+class TelegramLoginIn(BaseModel):
+    init_data: str = Field(
+        min_length=1, max_length=4096, description="Telegram.WebApp.initData как есть"
+    )
+
+
+class PasswordIn(BaseModel):
+    old_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Password
+
+
+class MemberPasswordIn(BaseModel):
+    admin_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Password
+
+
+class PasswordCodeIn(BaseModel):
+    login: str = Field(min_length=1, max_length=50)
+
+
+class PasswordResetIn(BaseModel):
+    login: str = Field(min_length=1, max_length=50)
+    code: str = Field(min_length=1, max_length=20)
+    new_password: str = Password
+
+
+class LinkCodeIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
 
 
 class LinkCodeOut(BaseModel):
@@ -110,6 +145,9 @@ class RoleIn(BaseModel):
     status: RoleStatus = RoleStatus.on
     color: str | None = Color
     sort: int = 0
+    ideal: int | None = Field(
+        default=None, ge=0, le=100, description="желаемая доля суток в %, видна только себе"
+    )
 
 
 class RolePatch(BaseModel):
@@ -118,6 +156,9 @@ class RolePatch(BaseModel):
     status: RoleStatus | None = None
     color: str | None = Color
     sort: int | None = None
+    ideal: int | None = Field(
+        default=None, ge=0, le=100, description="желаемая доля суток в %, видна только себе"
+    )
 
 
 class RoleOut(BaseModel):
@@ -129,6 +170,7 @@ class RoleOut(BaseModel):
     status: RoleStatus
     color: str | None
     sort: int
+    ideal: int | None
 
 
 # --- день ---
@@ -176,7 +218,7 @@ class DayOut(BaseModel):
 
 # --- колесо ---
 
-Period = Literal["day", "week", "month", "year"]
+Period = Literal["day", "week", "month", "12weeks", "year"]
 
 
 class WheelRole(BaseModel):
@@ -211,7 +253,9 @@ class WheelOut(BaseModel):
 
 
 class AnswerIn(BaseModel):
-    status: SkillStatus | None = Field(description="null — убрать ответ, снова «неизвестно»")
+    status: SkillStatus | None = Field(
+        description="null — убрать ответ, снова «неизвестно». Выбор группы (pick) — это claimed"
+    )
 
 
 class SourceOut(BaseModel):
@@ -230,6 +274,10 @@ class SkillItemOut(BaseModel):
     source: SourceOut | None = Field(description="null — оценка, а не данные")
     note: str
     group: str = Field(description="подгруппа на экране; пусто — без подгруппы")
+    pick: bool = Field(description="в этой подгруппе выбирают одну группу, новая заменяет прежнюю")
+    reach: float | None = Field(
+        description="для pick в лестнице: % людей, которые могут столько или больше"
+    )
     status: SkillStatus | None
     updated_at: datetime | None
 
@@ -274,3 +322,57 @@ class ProfileOut(BaseModel):
     )
     skills_shared: bool
     skills: list[ProfileSkill] | None = Field(description="null — человек не открыл навыки семье")
+
+
+# --- лист «с высоты птичьего полёта» ---
+
+
+class SheetTime(BaseModel):
+    role_id: int
+    minutes: int
+
+
+class SheetDay(BaseModel):
+    day: date
+    time: list[SheetTime]
+    highlights: list[str]
+
+
+class SheetOut(BaseModel):
+    name: str
+    wheel: WheelOut = Field(description="факт за выбранный период")
+    roles: list[RoleOut] = Field(description="все роли с идеалом, в порядке списка ролей")
+    start: date = Field(description="первый день сетки из 12 недель, понедельник")
+    end: date
+    days: list[SheetDay] = Field(description="только дни, где что-то записано")
+    skills: list[ProfileSkill] = Field(description="лучшие ступени из тестов, без дохода")
+
+
+# --- достижения ---
+
+
+class AchievementIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    note: str = Field(default="", max_length=2000)
+    year: int | None = Field(default=None, ge=1900, description="null — год не помню")
+    month: int | None = Field(default=None, ge=1, le=12, description="только вместе с годом")
+
+
+class AchievementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    note: str
+    year: int | None
+    month: int | None
+    photo_at: datetime | None = Field(default=None, description="null — фото нет")
+
+
+# --- очистка ---
+
+
+class ClearedOut(BaseModel):
+    days: int
+    answers: int
+    achievements: int

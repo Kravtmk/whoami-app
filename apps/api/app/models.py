@@ -14,6 +14,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -92,15 +93,33 @@ class User(Base):
     # Видит ли семья лучшие навыки в профиле. Пока человек сам не открыл — нет
     skills_shared: Mapped[bool] = mapped_column(default=False, server_default=false())
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    # Растёт при смене пароля: токены с прежним числом перестают работать
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Когда поставлена аватарка; пусто — её нет. Само фото в UserAvatar
+    avatar_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     household: Mapped[Household] = relationship(back_populates="members")
     roles: Mapped[list["Role"]] = relationship(back_populates="user", order_by="Role.sort")
 
 
+class UserAvatar(Base):
+    """Аватарка в JPEG. Отдельная таблица, чтобы вместе с человеком не читать картинку."""
+
+    __tablename__ = "user_avatars"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+
+
 class Role(Base):
     __tablename__ = "roles"
-    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_roles_user_name"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "name", name="uq_roles_user_name"),
+        CheckConstraint("ideal >= 0 AND ideal <= 100", name="ideal"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -113,6 +132,8 @@ class Role(Base):
     )
     color: Mapped[str | None] = mapped_column(String(7))
     sort: Mapped[int] = mapped_column(default=0)
+    # Сколько % суток человек хотел бы отдавать роли. Видит только он сам, рядом с фактом
+    ideal: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped[User] = relationship(back_populates="roles")
@@ -195,6 +216,43 @@ class SkillAnswer(Base):
     )
 
 
+class Achievement(Base):
+    """Свой настоящий результат, в том числе давний: «жим штанги 150 кг, 10 лет назад».
+
+    Записывает сам человек. Приложение за активность ничего не выдаёт.
+    """
+
+    __tablename__ = "achievements"
+    __table_args__ = (
+        CheckConstraint(
+            "month IS NULL OR (month >= 1 AND month <= 12 AND year IS NOT NULL)", name="month"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    note: Mapped[str] = mapped_column(Text, default="")
+    # Точную дату давнего результата редко помнят: хватит года, а можно и без него
+    year: Mapped[int | None] = mapped_column(Integer)
+    month: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AchievementPhoto(Base):
+    """Фото в JPEG. Отдельная таблица, чтобы список достижений не читал картинки."""
+
+    __tablename__ = "achievement_photos"
+
+    achievement_id: Mapped[int] = mapped_column(
+        ForeignKey("achievements.id", ondelete="CASCADE"), primary_key=True
+    )
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class FamilyTest(Base):
     """Не используется. Здесь остались тексты тестов, которые загружали, пока был импорт .md.
 
@@ -223,3 +281,20 @@ class TelegramLinkCode(Base):
     code: Mapped[str] = mapped_column(String(8), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PasswordCode(Base):
+    """Код для забытого пароля, один на человека. Сам код не храним, только хеш с секретом."""
+
+    __tablename__ = "password_codes"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # сколько кодов отправлено с начала часа
+    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent: Mapped[int] = mapped_column(Integer, default=0)

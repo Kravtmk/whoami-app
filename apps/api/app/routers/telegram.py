@@ -3,6 +3,8 @@
 Схема: человек в вебе получает одноразовый код -> пишет боту /link КОД ->
 бот через /bot/link связывает telegram_id с аккаунтом -> дальше бот получает
 короткий токен через /bot/token и ходит в обычные ручки API от имени человека.
+
+Сайт внутри Telegram (Mini App) входит по той же привязке, без пароля: /auth/telegram.
 """
 
 import hmac
@@ -15,17 +17,27 @@ from fastapi import APIRouter, Depends, Header, Response, status
 from sqlalchemy import delete, func, select
 
 from ..config import get_settings
-from ..deps import DB, CurrentUser
+from ..deps import DB, CurrentUser, check_password
 from ..i18n import Problem
 from ..metrics import TELEGRAM_LINKED
-from ..models import DayLog, Segment, TelegramLinkCode, User
-from ..schemas import BotLinkIn, BotLinkOut, BotUserIn, LinkCodeOut, ReminderOut, TokenOut
-from ..security import create_token
+from ..models import DayLog, PasswordCode, Segment, TelegramLinkCode, User
+from ..schemas import (
+    BotLinkIn,
+    BotLinkOut,
+    BotUserIn,
+    LinkCodeIn,
+    LinkCodeOut,
+    ReminderOut,
+    TelegramLoginIn,
+    TokenOut,
+)
+from ..security import create_token, telegram_id_from_init_data
 from ..services import today_for
 
 router = APIRouter(tags=["telegram"])
 
 BOT_TOKEN_TTL = timedelta(hours=1)
+MINI_APP_TOKEN_TTL = timedelta(hours=12)  # при каждом открытии приложения выдаётся новый
 
 
 def _utcnow() -> datetime:
@@ -41,12 +53,17 @@ def _aware(dt: datetime) -> datetime:
 
 
 @router.post("/telegram/link-code", response_model=LinkCodeOut, status_code=201)
-def create_link_code(user: CurrentUser, db: DB) -> LinkCodeOut:
-    """Выдать код из 6 цифр. Действует несколько минут, старые коды человека сгорают."""
+def create_link_code(body: LinkCodeIn, user: CurrentUser, db: DB) -> LinkCodeOut:
+    """Выдать код из 8 цифр. Действует несколько минут, старые коды человека сгорают.
+
+    Нужен пароль: через привязанный Telegram можно сменить пароль, поэтому чужого телефона
+    с открытым сайтом для привязки мало.
+    """
+    check_password(user, body.password)
     db.execute(delete(TelegramLinkCode).where(TelegramLinkCode.user_id == user.id))
     expires = _utcnow() + timedelta(minutes=get_settings().link_code_ttl_minutes)
     for _ in range(10):
-        code = f"{secrets.randbelow(10**6):06d}"
+        code = f"{secrets.randbelow(10**8):08d}"
         if db.get(TelegramLinkCode, code) is None:
             break
     db.add(TelegramLinkCode(code=code, user_id=user.id, expires_at=expires))
@@ -57,8 +74,30 @@ def create_link_code(user: CurrentUser, db: DB) -> LinkCodeOut:
 @router.delete("/telegram/link", status_code=204)
 def unlink(user: CurrentUser, db: DB) -> Response:
     user.telegram_id = None
+    # код для пароля ушёл в этот Telegram, вместе с ним и сгорает
+    db.execute(delete(PasswordCode).where(PasswordCode.user_id == user.id))
     db.commit()
     return Response(status_code=204)
+
+
+# --- вход из Mini App (подпись Telegram) ---
+
+
+@router.post("/auth/telegram", response_model=TokenOut)
+def telegram_login(body: TelegramLoginIn, db: DB) -> TokenOut:
+    """Вход без пароля для того, чей Telegram уже привязан. Аккаунты здесь не создаются."""
+    bot_token_value = get_settings().telegram_bot_token
+    if not bot_token_value:
+        raise Problem(status.HTTP_503_SERVICE_UNAVAILABLE, "telegram_login_off")
+    telegram_id = telegram_id_from_init_data(body.init_data, bot_token_value)
+    if telegram_id is None:
+        raise Problem(status.HTTP_401_UNAUTHORIZED, "bad_telegram_login")
+    user = db.scalar(select(User).where(User.telegram_id == telegram_id))
+    if user is None:
+        raise Problem(status.HTTP_404_NOT_FOUND, "telegram_not_linked")
+    # токен помнит telegram_id: после отвязки он перестаёт работать сразу
+    value = create_token(user.id, user.token_version, MINI_APP_TOKEN_TTL, telegram_id)
+    return TokenOut(access_token=value)
 
 
 # --- для бота (секрет X-Bot-Token) ---
@@ -86,6 +125,7 @@ def bot_link(body: BotLinkIn, db: DB) -> BotLinkOut:
     user = db.get(User, link.user_id)
     assert user is not None
     user.telegram_id = body.telegram_id
+    db.execute(delete(PasswordCode).where(PasswordCode.user_id == user.id))
     db.delete(link)
     db.commit()
     TELEGRAM_LINKED.inc()
@@ -98,7 +138,8 @@ def bot_token(body: BotUserIn, db: DB) -> TokenOut:
     user = db.scalar(select(User).where(User.telegram_id == body.telegram_id))
     if user is None:
         raise Problem(status.HTTP_404_NOT_FOUND, "telegram_not_linked")
-    return TokenOut(access_token=create_token(user.id, BOT_TOKEN_TTL, body.telegram_id))
+    value = create_token(user.id, user.token_version, BOT_TOKEN_TTL, body.telegram_id)
+    return TokenOut(access_token=value)
 
 
 @bot.get("/reminders", response_model=list[ReminderOut])
