@@ -30,6 +30,7 @@ export const en = {
     graphite: "Graphite",
     unicorn: "Unicorn",
     samurai: "Samurai",
+    christmas: "Christmas",
   },
   category: {
     work: "Work",

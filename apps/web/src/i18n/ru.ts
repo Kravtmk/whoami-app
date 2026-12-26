@@ -28,6 +28,7 @@ export const ru: Dict = {
     graphite: "Графит",
     unicorn: "Единорог",
     samurai: "Самурай",
+    christmas: "Рождество",
   },
   category: {
     work: "Работа",

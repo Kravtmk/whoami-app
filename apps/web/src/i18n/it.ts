@@ -28,6 +28,7 @@ export const it: Dict = {
     graphite: "Grafite",
     unicorn: "Unicorno",
     samurai: "Samurai",
+    christmas: "Natale",
   },
   category: {
     work: "Lavoro",

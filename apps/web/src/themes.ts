@@ -16,6 +16,7 @@ export const THEMES: Theme[] = [
   { id: "graphite", swatch: ["#151515", "#1f1f1f", "#f5a524"] },
   { id: "unicorn", swatch: ["#ffd3ea", "#b57cff", "#ff5fa2"] },
   { id: "samurai", swatch: ["#0e0b0b", "#f3e9dc", "#d7263d"] },
+  { id: "christmas", swatch: ["#14493a", "#e5484d", "#f4c95d"] },
 ];
 
 const KEY = "whoami.theme";
