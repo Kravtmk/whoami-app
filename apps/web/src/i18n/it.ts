@@ -56,6 +56,22 @@ export const it: Dict = {
     telegramHint:
       "Questo Telegram non è ancora collegato a un account. Accedi una volta con nome utente e password, apri la scheda «Famiglia», ottieni il codice e mandalo al bot. Poi l’app si aprirà senza password.",
   },
+  sync: {
+    offline: "Il server non risponde.",
+    saved: "Puoi continuare: le voci restano su questo dispositivo e verranno inviate da sole.",
+    family: "Qui vedi ciò che la famiglia aveva registrato l’ultima volta.",
+    pending: (n) => `In attesa di invio: ${n}.`,
+    rejected: "Il server non ha accettato:",
+    retry: "Invia di nuovo",
+    role: "Ruolo",
+    roleChange: "Modifica di un ruolo",
+    removal: "rimozione di una voce",
+    dayFull: "In un giorno ci sono solo 24 ore",
+    roleExists: "Hai già un ruolo con questo nome",
+    noRole: "Questo ruolo non esiste più",
+    noSpace: "Non c’è più spazio sul dispositivo, la voce non è stata salvata",
+    confirmSignOut: (n) => `Voci non ancora inviate al server: ${n}. Se esci andranno perse. Uscire?`,
+  },
   day: {
     mine: "La mia giornata",
     of: (who) => `Giornata: ${who}`,

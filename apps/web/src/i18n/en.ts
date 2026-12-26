@@ -58,6 +58,22 @@ export const en = {
     telegramHint:
       "This Telegram is not linked to an account yet. Sign in once with your login and password, open the “Family” tab, get a code and send it to the bot. After that the app opens without a password.",
   },
+  sync: {
+    offline: "The server is not answering.",
+    saved: "You can keep logging: entries stay on this device and will be sent on their own.",
+    family: "This is what the family had logged last time.",
+    pending: (n: string) => `Waiting to be sent: ${n}.`,
+    rejected: "The server did not accept:",
+    retry: "Send again",
+    role: "Role",
+    roleChange: "Role change",
+    removal: "removing an entry",
+    dayFull: "A day has only 24 hours",
+    roleExists: "You already have a role with this name",
+    noRole: "This role no longer exists",
+    noSpace: "There is no room on this device, the entry was not saved",
+    confirmSignOut: (n: string) => `Entries not sent to the server yet: ${n}. They will be lost if you sign out. Sign out?`,
+  },
   day: {
     mine: "My day",
     of: (who: string) => `Day: ${who}`,

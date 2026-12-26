@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from typing import Literal
+from uuid import UUID
 from zoneinfo import available_timezones
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -14,6 +15,10 @@ from .models import Figure, RoleCategory, RoleStatus, SegmentSource, SkillStatus
 Login = Field(min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_.-]+$")
 Password = Field(min_length=8, max_length=128)
 Name = Field(min_length=1, max_length=100)
+ClientId = Field(
+    default=None,
+    description="номер записи от клиента; повтор с тем же номером вернёт прежнюю запись",
+)
 Color = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
@@ -148,6 +153,7 @@ class RoleIn(BaseModel):
     ideal: int | None = Field(
         default=None, ge=0, le=100, description="желаемая доля суток в %, видна только себе"
     )
+    client_id: UUID | None = ClientId
 
 
 class RolePatch(BaseModel):
@@ -181,6 +187,7 @@ class SegmentIn(BaseModel):
     minutes: int = Field(gt=0, le=1440)
     note: str | None = Field(default=None, max_length=2000)
     source: SegmentSource = SegmentSource.api
+    client_id: UUID | None = ClientId
 
 
 class SegmentOut(BaseModel):
@@ -192,11 +199,13 @@ class SegmentOut(BaseModel):
     minutes: int
     note: str | None
     source: SegmentSource
+    client_id: UUID | None = None
 
 
 class HighlightIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     role_id: int | None = None
+    client_id: UUID | None = ClientId
 
 
 class HighlightOut(BaseModel):

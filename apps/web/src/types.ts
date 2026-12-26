@@ -43,6 +43,7 @@ export interface Segment {
   minutes: number;
   note: string | null;
   source: "web" | "bot" | "api";
+  client_id?: string | null;
 }
 
 export interface Highlight {

@@ -5,6 +5,7 @@
 
 import enum
 from datetime import date, datetime
+from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
@@ -18,6 +19,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     false,
     func,
 )
@@ -60,6 +62,11 @@ class Figure(enum.StrEnum):
 def _enum(cls: type[enum.Enum], name: str) -> Enum:
     # Храним значения как строки: проще миграции и читать базу руками
     return Enum(cls, name=name, native_enum=False, length=16, validate_strings=True)
+
+
+def _client_id() -> Mapped[UUID | None]:
+    """Номер записи, который придумал телефон. По нему повтор запроса не создаёт вторую запись."""
+    return mapped_column(Uuid, unique=True)
 
 
 class Household(Base):
@@ -134,6 +141,7 @@ class Role(Base):
     sort: Mapped[int] = mapped_column(default=0)
     # Сколько % суток человек хотел бы отдавать роли. Видит только он сам, рядом с фактом
     ideal: Mapped[int | None] = mapped_column(Integer)
+    client_id: Mapped[UUID | None] = _client_id()
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped[User] = relationship(back_populates="roles")
@@ -173,6 +181,7 @@ class Segment(Base):
     source: Mapped[SegmentSource] = mapped_column(
         _enum(SegmentSource, "segment_source"), default=SegmentSource.api
     )
+    client_id: Mapped[UUID | None] = _client_id()
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     day_log: Mapped[DayLog] = relationship(back_populates="segments")
@@ -190,6 +199,7 @@ class Highlight(Base):
     )
     role_id: Mapped[int | None] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"))
     text: Mapped[str] = mapped_column(String(500))
+    client_id: Mapped[UUID | None] = _client_id()
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     day_log: Mapped[DayLog] = relationship(back_populates="highlights")

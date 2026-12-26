@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { api } from "../api";
 import { DAY_MINUTES, fmtMinutes, isoDate, MINUTE_PRESETS, parseMinutes } from "../format";
 import { useI18n } from "../i18n";
+import { data, useSync } from "../store";
 import { errorText, useAsync } from "../useAsync";
 import { colorFor } from "../wheel";
 
@@ -14,14 +14,18 @@ interface Props {
 export default function Today({ userId, readOnly, who }: Props) {
   const { t } = useI18n();
   const [date, setDate] = useState(isoDate(new Date()));
-  const day = useAsync(() => api.day(date, userId), [date, userId]);
-  const roles = useAsync(() => (readOnly ? Promise.resolve([]) : api.roles()), [readOnly]);
+  const { rev } = useSync();
+  const changes = readOnly ? 0 : rev; // чужой день наши записи не меняют
+  const day = useAsync(() => data.day(date, userId), [date, userId, changes]);
+  const roles = useAsync(() => (readOnly ? Promise.resolve([]) : data.roles()), [readOnly, changes]);
 
-  const [roleId, setRoleId] = useState<number | "">("");
+  const [picked, setRoleId] = useState<number | "">("");
   const [amount, setAmount] = useState("");
   const [hl, setHl] = useState("");
   const [msg, setMsg] = useState("");
 
+  // новую роль могли выбрать до отправки: после неё номер другой
+  const roleId = picked === "" ? "" : data.realId(picked);
   const active = (roles.data ?? []).filter((r) => r.status !== "off");
   const roleIndex = new Map((roles.data ?? []).map((r, i) => [r.id, i]));
   const roleColor = (id: number) => {
@@ -36,7 +40,7 @@ export default function Today({ userId, readOnly, who }: Props) {
     }
     setMsg("");
     try {
-      day.setData(await api.addSegment(date, roleId, minutes));
+      day.setData(await data.addSegment(date, roleId, minutes));
       setAmount("");
     } catch (e) {
       setMsg(errorText(t, e));
@@ -52,7 +56,7 @@ export default function Today({ userId, readOnly, who }: Props) {
 
   async function removeSegment(id: number) {
     try {
-      await api.deleteSegment(date, id);
+      await data.deleteSegment(date, id);
       await day.reload();
     } catch (e) {
       setMsg(errorText(t, e));
@@ -63,7 +67,7 @@ export default function Today({ userId, readOnly, who }: Props) {
     e.preventDefault();
     if (!hl.trim()) return;
     try {
-      await api.addHighlight(date, hl.trim());
+      await data.addHighlight(date, hl.trim());
       setHl("");
       await day.reload();
     } catch (err) {
@@ -73,7 +77,7 @@ export default function Today({ userId, readOnly, who }: Props) {
 
   async function removeHighlight(id: number) {
     try {
-      await api.deleteHighlight(date, id);
+      await data.deleteHighlight(date, id);
       await day.reload();
     } catch (e) {
       setMsg(errorText(t, e));

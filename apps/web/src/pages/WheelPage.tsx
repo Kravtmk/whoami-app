@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { api } from "../api";
 import { DAY_MINUTES, fmtMinutes, isoDate, percent } from "../format";
 import { useI18n } from "../i18n";
+import { data, useSync } from "../store";
 import type { Period } from "../types";
 import { useAsync } from "../useAsync";
 import { arcs, byCategories, byRoles, restItem } from "../wheel";
@@ -24,7 +24,11 @@ export default function WheelPage({ userId, onOpenSheet }: { userId?: number; on
     setViewState(v);
   };
   const [date, setDate] = useState(isoDate(new Date()));
-  const { data: w, error } = useAsync(() => api.wheel(period, date, userId), [period, date, userId]);
+  const { rev } = useSync();
+  const { data: w, error } = useAsync(
+    () => data.wheel(period, date, userId),
+    [period, date, userId, userId === undefined ? rev : 0],
+  );
 
   const items = view === "roles" ? byRoles(w?.roles ?? []) : byCategories(t, w?.roles ?? []);
   const rest = w ? restItem(t, w) : null;

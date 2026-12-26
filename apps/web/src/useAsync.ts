@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError } from "./api";
+import { ApiError, isOffline } from "./api";
 import { useI18n, type Dict } from "./i18n";
 
 /** Загрузка данных с повтором по reload() и при смене языка. Ошибка — текстом, без исключений. */
@@ -31,7 +31,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
 }
 
 export function errorText(t: Dict, e: unknown): string {
-  if (!(e instanceof ApiError)) return t.noConnection;
+  if (!(e instanceof ApiError) || isOffline(e)) return t.noConnection;
   if (!e.message) return t.errorStatus(e.status);
   return e.field ? `${t.fields[e.field] ?? e.field}: ${e.message}` : e.message;
 }

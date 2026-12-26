@@ -38,6 +38,9 @@ def list_roles(user: ViewedUser, me: CurrentUser, db: DB) -> list[RoleOut]:
 
 @router.post("", response_model=RoleOut, status_code=201)
 def create_role(body: RoleIn, user: CurrentUser, db: DB) -> Role:
+    known = select(Role).where(Role.user_id == user.id, Role.client_id == body.client_id)
+    if body.client_id and (sent := db.scalar(known)):
+        return sent  # повтор: в прошлый раз ответ не дошёл до телефона
     role = Role(user_id=user.id, **body.model_dump())
     db.add(role)
     _commit_or_conflict(db)

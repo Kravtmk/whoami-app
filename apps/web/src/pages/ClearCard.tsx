@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { api } from "../api";
 import { useI18n } from "../i18n";
+import { data } from "../store";
 import { errorText } from "../useAsync";
 
 /** «Очистить всё»: свои дни и ответы. Вернуть нельзя, поэтому вторая кнопка и точный список. */
@@ -23,7 +23,7 @@ export default function ClearCard({ onCleared }: { onCleared: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const c = await api.clearStatistics(achievements);
+      const c = await data.clearStatistics(achievements);
       ask(false);
       const parts = [t.clear.days(String(c.days)), t.clear.answers(String(c.answers))];
       if (achievements) parts.push(t.clear.count(String(c.achievements)));
