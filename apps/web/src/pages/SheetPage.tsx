@@ -7,7 +7,7 @@ import { itemShare } from "../skills";
 import { inTelegram } from "../telegram";
 import { CATEGORY_COLOR, type ProfileSkill, type Sheet, type SheetPeriod } from "../types";
 import { useAsync } from "../useAsync";
-import { arcs } from "../wheel";
+import { arcs, noRoleColor } from "../wheel";
 
 const PERIODS: SheetPeriod[] = ["month", "12weeks", "year"];
 
@@ -147,6 +147,9 @@ function Weeks({ grid, sheet: s }: { grid: Week[]; sheet: Sheet }) {
   const date = useDates();
   const colors = roleColors(s.roles);
   const names = new Map(s.roles.map((r) => [r.id, r.name]));
+  type Time = Sheet["days"][number]["time"][number];
+  const name = (x: Time) => (x.category ? t.wheel.withoutRole(t.category[x.category]) : names.get(x.role_id!));
+  const color = (x: Time) => (x.category ? noRoleColor(x.category) : colors.get(x.role_id!));
   return (
     <section>
       <h3>{t.sheet.weeks}</h3>
@@ -164,14 +167,14 @@ function Weeks({ grid, sheet: s }: { grid: Week[]; sheet: Sheet }) {
           <span className="muted week-start">{date.short(w.start)}</span>
           <div className="week-days">
             {w.days.map((d) => {
-              const text = d.time.map((x) => `${names.get(x.role_id)}: ${fmtMinutes(t, x.minutes)}`);
+              const text = d.time.map((x) => `${name(x)}: ${fmtMinutes(t, x.minutes)}`);
               const label = [date.short(d.day), ...text].join(", ");
               return (
                 <div key={d.day} className={d.future ? "strip future" : "strip"} role="img" aria-label={label} title={label}>
                   {d.time.map((x) => (
                     <span
-                      key={x.role_id}
-                      style={{ width: `${(x.minutes / DAY_MINUTES) * 100}%`, background: colors.get(x.role_id) }}
+                      key={x.role_id ?? x.category}
+                      style={{ width: `${(x.minutes / DAY_MINUTES) * 100}%`, background: color(x) }}
                     />
                   ))}
                 </div>

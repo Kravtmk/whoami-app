@@ -15,7 +15,7 @@ const wheel = (roles: WheelRole[], rest: number) =>
 
 describe("weeks", () => {
   it("covers 12 full weeks, also over the clock change", () => {
-    const day = { day: "2026-10-25", time: [{ role_id: 1, minutes: 60 }], highlights: ["x"] };
+    const day = { day: "2026-10-25", time: [{ role_id: 1, category: null, minutes: 60 }], highlights: ["x"] };
     const w = weeks({ start: "2026-10-05", end: "2026-12-27", days: [day] }, "2026-12-23");
     expect(w.map((x) => x.days.length)).toEqual(Array(12).fill(7));
     expect(w[1].start).toBe("2026-10-12");
@@ -34,6 +34,12 @@ describe("ideal", () => {
     // цвет третьей роли не съезжает из-за выключенной второй
     expect(rows[1].color).toBe(roleColors(roles).get(3));
     expect(rows[1].color).toBe("var(--c3)");
+  });
+
+  it("shows time without a role before the rest, with no ideal", () => {
+    const w = { ...wheel([fact(1, 480)], 720), no_role: [{ category: "life" as const, minutes: 240, share: 240 / 1440 }] };
+    const rows = idealRows(DICTS.ru, { roles: [role(1, 33)], wheel: w });
+    expect(rows.map((r) => [r.name, r.ideal])).toEqual([["r1", 0.33], ["Семья и близкие, без роли", null], ["Остальное", 0.67]]);
   });
 
   it("has no ideal for the rest until a person sets one", () => {

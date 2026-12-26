@@ -11,9 +11,11 @@ import SheetPage from "./pages/SheetPage";
 import Family from "./pages/Family";
 import Avatar, { forgetAvatars } from "./Avatar";
 import LangPicker from "./LangPicker";
+import SyncBar from "./SyncBar";
 import ThemePicker from "./ThemePicker";
 import { useI18n, type Lang } from "./i18n";
-import { initData, inTelegram } from "./telegram";
+import { forget, refresh, savedSession, saveSession, startSync, sync, unsent } from "./store";
+import { ask, initData, inTelegram } from "./telegram";
 import type { Household, User } from "./types";
 import { errorText } from "./useAsync";
 
@@ -26,16 +28,20 @@ const WITH_MEMBER: Tab[] = ["day", "wheel", "profile"];
 export default function App() {
   const { t, setLang } = useI18n();
   const [error, setError] = useState("");
-  // почему не вышло войти по Telegram
-  const [telegramError, setTelegramError] = useState<unknown>(null);
-  const [me, setMe] = useState<User | null>(null);
-  const [household, setHousehold] = useState<Household | null>(null);
-  const [loading, setLoading] = useState(inTelegram || Boolean(token.get()));
+  // почему не вышло войти
+  const [enterError, setEnterError] = useState<unknown>(null);
+  // с тем, что сохранено, приложение открывается сразу и без сервера
+  const [saved] = useState(savedSession);
+  const [me, setMe] = useState<User | null>(saved?.me ?? null);
+  const [household, setHousehold] = useState<Household | null>(saved?.household ?? null);
+  const [loading, setLoading] = useState(!saved && (inTelegram || Boolean(token.get())));
   const [tab, setTab] = useState<Tab>("day");
   // чей день, колесо и профиль смотрим: свои можно менять, чужие только читать
   const [viewId, setViewId] = useState<number | null>(null);
 
-  const logout = useCallback(() => {
+  // expired — вход истёк сам: неотправленные записи дождутся, пока человек войдёт снова
+  const logout = useCallback((expired: boolean) => {
+    forget(expired);
     token.clear();
     forgetAvatars();
     setMe(null);
@@ -49,15 +55,19 @@ export default function App() {
       setLang(u.language);
       setMe(u);
       setHousehold(h);
-    } catch {
-      logout();
+      setEnterError(null);
+      saveSession(u, h);
+    } catch (e) {
+      // 401 уже обработал setUnauthorizedHandler. Нет связи — это не выход: остаёмся с сохранённым,
+      // а если его нет, объясняем на странице входа
+      if (!(e instanceof ApiError && e.status === 401)) setEnterError(e);
     } finally {
       setLoading(false);
     }
-  }, [logout, setLang]);
+  }, [setLang]);
 
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    setUnauthorizedHandler(() => logout(true));
     if (token.get()) void load();
     else if (inTelegram) void enter();
 
@@ -66,7 +76,7 @@ export default function App() {
         token.set((await api.telegramLogin(initData)).access_token);
       } catch (e) {
         // не привязан — это не ошибка: страница входа сама объяснит, что делать
-        if (!(e instanceof ApiError && e.status === 404)) setTelegramError(e);
+        if (!(e instanceof ApiError && e.status === 404)) setEnterError(e);
         setLoading(false);
         return;
       }
@@ -74,11 +84,15 @@ export default function App() {
     }
   }, [load, logout]);
 
+  const userId = me?.id;
+  useEffect(() => (userId === undefined ? undefined : startSync()), [userId]);
+  useEffect(refresh, [tab]);
+
   if (loading) return <div className="center muted">{t.loading}</div>;
   if (!me || !household)
     return (
       <Login
-        problem={telegramError ? errorText(t, telegramError) : ""}
+        problem={enterError ? errorText(t, enterError) : ""}
         onToken={(value) => {
           token.set(value);
           setLoading(true);
@@ -93,9 +107,17 @@ export default function App() {
       setMe(await api.setLanguage(l));
       setLang(l);
       setError("");
+      void sync(); // «Сон» на новом языке называется иначе
     } catch (e) {
       setError(errorText(t, e));
     }
+  }
+
+  async function signOut() {
+    if (unsent() > 0) await sync();
+    const left = unsent();
+    if (left > 0 && !(await ask(t.sync.confirmSignOut(String(left))))) return;
+    logout(false);
   }
 
   // новую аватарку видно сразу и в шапке, и в «Семье»
@@ -131,7 +153,7 @@ export default function App() {
         <ThemePicker />
         {/* в Telegram вход происходит сам, выйти — значит отвязать Telegram во вкладке «Семья» */}
         {!inTelegram && (
-          <button className="link" onClick={logout}>
+          <button className="link" onClick={() => void signOut()}>
             {t.signOut}
           </button>
         )}
@@ -144,6 +166,7 @@ export default function App() {
         ))}
       </nav>
       {error && <div className="error">{error}</div>}
+      <SyncBar family={readOnly && WITH_MEMBER.includes(tab)} />
       <main>
         {tab === "day" && <Today key={viewed.id} userId={userParam} readOnly={readOnly} who={viewed.name} />}
         {tab === "wheel" && <WheelPage key={viewed.id} userId={userParam} onOpenSheet={() => setTab("sheet")} />}

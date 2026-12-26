@@ -1,10 +1,11 @@
 """Схемы запросов и ответов API."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, Self
+from uuid import UUID
 from zoneinfo import available_timezones
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 from .catalog import TestKind
@@ -14,6 +15,10 @@ from .models import Figure, RoleCategory, RoleStatus, SegmentSource, SkillStatus
 Login = Field(min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_.-]+$")
 Password = Field(min_length=8, max_length=128)
 Name = Field(min_length=1, max_length=100)
+ClientId = Field(
+    default=None,
+    description="номер записи от клиента; повтор с тем же номером вернёт прежнюю запись",
+)
 Color = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
@@ -148,6 +153,7 @@ class RoleIn(BaseModel):
     ideal: int | None = Field(
         default=None, ge=0, le=100, description="желаемая доля суток в %, видна только себе"
     )
+    client_id: UUID | None = ClientId
 
 
 class RolePatch(BaseModel):
@@ -177,26 +183,39 @@ class RoleOut(BaseModel):
 
 
 class SegmentIn(BaseModel):
-    role_id: int
+    """Время в роли или, если подходящей роли нет, просто в категории."""
+
+    role_id: int | None = None
+    category: RoleCategory | None = Field(default=None, description="вместо role_id")
     minutes: int = Field(gt=0, le=1440)
     note: str | None = Field(default=None, max_length=2000)
     source: SegmentSource = SegmentSource.api
+    client_id: UUID | None = ClientId
+
+    @model_validator(mode="after")
+    def _role_or_category(self) -> Self:
+        if (self.role_id is None) == (self.category is None):
+            raise PydanticCustomError("role_or_category", "pick either a role or a category")
+        return self
 
 
 class SegmentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    role_id: int
-    role_name: str
+    role_id: int | None
+    role_name: str | None
+    category: RoleCategory | None = Field(description="только у записей без роли")
     minutes: int
     note: str | None
     source: SegmentSource
+    client_id: UUID | None = None
 
 
 class HighlightIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     role_id: int | None = None
+    client_id: UUID | None = ClientId
 
 
 class HighlightOut(BaseModel):
@@ -233,6 +252,12 @@ class WheelRole(BaseModel):
     sleeping: bool = Field(description="роль включена, но времени за период нет")
 
 
+class WheelCategory(BaseModel):
+    category: RoleCategory
+    minutes: int
+    share: float = Field(description="доля в колесе: от 24 часов каждого учтённого дня, 0..1")
+
+
 class WheelOut(BaseModel):
     user_id: int
     period: Period
@@ -247,6 +272,7 @@ class WheelOut(BaseModel):
     rest_share: float = Field(description="доля «Остального» в колесе, 0..1")
     outside_wheel_minutes: int = Field(description="время на выключенных и paused ролях")
     roles: list[WheelRole]
+    no_role: list[WheelCategory] = Field(description="время без роли, по категориям")
 
 
 # --- тесты ---
@@ -328,7 +354,8 @@ class ProfileOut(BaseModel):
 
 
 class SheetTime(BaseModel):
-    role_id: int
+    role_id: int | None
+    category: RoleCategory | None = Field(description="только у времени без роли")
     minutes: int
 
 

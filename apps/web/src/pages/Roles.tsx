@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { api, ApiError } from "../api";
+import { ApiError } from "../api";
 import { useI18n } from "../i18n";
+import { data, useSync } from "../store";
 import { CATEGORIES, type Role, type RoleCategory, type RoleStatus } from "../types";
 import { idealTotal } from "../sheet";
 import { errorText, useAsync } from "../useAsync";
@@ -19,7 +20,8 @@ function CategoryOptions() {
 
 export default function Roles() {
   const { t } = useI18n();
-  const { data: roles, setData, error, reload } = useAsync(() => api.roles(), []);
+  const { rev } = useSync();
+  const { data: roles, setData, error, reload } = useAsync(() => data.roles(), [rev]);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<RoleCategory>("other");
   const [msg, setMsg] = useState("");
@@ -28,7 +30,7 @@ export default function Roles() {
     e.preventDefault();
     setMsg("");
     try {
-      await api.addRole({ name: name.trim(), category });
+      await data.addRole(name.trim(), category);
       setName("");
       await reload();
     } catch (err) {
@@ -39,7 +41,7 @@ export default function Roles() {
   async function patch(r: Role, change: Partial<Pick<Role, "status" | "category" | "ideal">>) {
     setMsg("");
     try {
-      const upd = await api.patchRole(r.id, change);
+      const upd = await data.patchRole(r.id, change);
       setData((prev) => (prev ?? []).map((x) => (x.id === r.id ? upd : x)));
     } catch (err) {
       setMsg(errorText(t, err));
@@ -49,7 +51,7 @@ export default function Roles() {
   async function remove(r: Role) {
     setMsg("");
     try {
-      await api.deleteRole(r.id);
+      await data.deleteRole(r.id);
       await reload();
     } catch (err) {
       setMsg(

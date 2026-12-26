@@ -40,7 +40,7 @@ MENUS = {
     )
     for code, t in LANGUAGES.items()
 }
-PENDING_ROLE = "pending_role"  # ключ в user_data: роль выбрана, ждём минуты текстом
+PENDING_ROLE = "pending_role"  # ключ в user_data: роль или категория выбрана, ждём минуты текстом
 NEW_ROLE = "new_role"  # создаём роль: "" — ждём название текстом, иначе название, ждём категорию
 CREATING_ROLE = {"text", "pick_category"}  # остальные кнопки и команды прерывают создание роли
 
@@ -142,9 +142,6 @@ async def choose_role(
 ) -> None:
     """Выбор роли. Если минуты уже известны (написали «60»), кнопка сразу сохраняет."""
     roles = [r for r in await api(ctx).roles(tg_id(update)) if r["status"] != "off"]
-    if not roles:
-        await reply(update, t.no_roles.format(roles=t.btn_roles))
-        return
     rows, row = [], []
     for r in roles:
         data = f"r:{r['id']}" if minutes is None else f"m:{r['id']}:{minutes}"
@@ -154,9 +151,13 @@ async def choose_role(
             row = []
     if row:
         rows.append(row)
+    no_role = "k" if minutes is None else f"k:{minutes}"
+    rows.append([InlineKeyboardButton(t.btn_no_role, callback_data=no_role)])
     rows.append([InlineKeyboardButton(t.btn_new_role, callback_data="new")])
     question = t.which_role
-    if minutes is not None:
+    if not roles:
+        question = t.no_roles.format(roles=t.btn_roles)
+    elif minutes is not None:
         question = t.which_role_for.format(time=texts.fmt_minutes(t, minutes))
     who = texts.account_line(t, await api(ctx).me(tg_id(update)))
     await update.effective_message.reply_text(
@@ -164,12 +165,25 @@ async def choose_role(
     )
 
 
+@command("no_role")
+async def choose_category(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
+    """Подходящей роли нет: записать время просто на категорию."""
+    minutes = update.callback_query.data.partition(":")[2]
+    free = texts.free_categories(t, await api(ctx).roles(tg_id(update)))
+    buttons = [
+        InlineKeyboardButton(name, callback_data=f"m:{code}:{minutes}" if minutes else f"r:{code}")
+        for code, name in free.items()
+    ]
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+    await reply(update, t.which_category, reply_markup=InlineKeyboardMarkup(rows))
+
+
 @command("pick_role")
 async def picked_role(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
-    role_id = int(update.callback_query.data.split(":")[1])
-    ctx.user_data[PENDING_ROLE] = role_id
+    target = update.callback_query.data.split(":")[1]
+    ctx.user_data[PENDING_ROLE] = target
     buttons = [
-        InlineKeyboardButton(texts.fmt_minutes(t, m), callback_data=f"m:{role_id}:{m}")
+        InlineKeyboardButton(texts.fmt_minutes(t, m), callback_data=f"m:{target}:{m}")
         for m in texts.MINUTE_PRESETS
     ]
     rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
@@ -182,9 +196,9 @@ async def picked_role(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) 
 
 @command("pick_minutes")
 async def picked_minutes(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
-    _, role_id, minutes = update.callback_query.data.split(":")
+    _, target, minutes = update.callback_query.data.split(":")
     ctx.user_data.pop(PENDING_ROLE, None)
-    await save(update, ctx, t, int(role_id), int(minutes))
+    await save(update, ctx, t, target, int(minutes))
 
 
 @command("text")
@@ -204,9 +218,9 @@ async def free_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) ->
     if NEW_ROLE in ctx.user_data:
         await name_role(update, ctx, t, text)
         return
-    role_id = ctx.user_data.get(PENDING_ROLE)
+    target = ctx.user_data.get(PENDING_ROLE)
     minutes = texts.parse_minutes(text)
-    if role_id is None:
+    if target is None:
         if minutes is not None:
             await choose_role(update, ctx, minutes)
             return
@@ -219,17 +233,19 @@ async def free_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) ->
         await reply(update, t.bad_minutes)
         return
     ctx.user_data.pop(PENDING_ROLE, None)
-    await save(update, ctx, t, role_id, minutes)
+    await save(update, ctx, t, target, minutes)
 
 
 async def save(
-    update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts, role_id: int, minutes: int
+    update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts, target: str, minutes: int
 ) -> None:
-    day = await api(ctx).add_segment(tg_id(update), role_id, minutes)
-    role_name = next(
-        (s["role_name"] for s in reversed(day["segments"]) if s["role_id"] == role_id), t.role
+    day = await api(ctx).add_segment(tg_id(update), target, minutes)
+    saved = (
+        texts.segment_name(t, s)
+        for s in reversed(day["segments"])
+        if target in (str(s["role_id"]), s["category"])
     )
-    await reply(update, texts.logged(t, role_name, minutes, day))
+    await reply(update, texts.logged(t, next(saved, t.role), minutes, day))
 
 
 @command("today")
@@ -272,7 +288,7 @@ async def undo(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None
     last = day["segments"][-1]
     await api(ctx).delete_segment(tg_id(update), last["id"])
     time = texts.fmt_minutes(t, last["minutes"])
-    await reply(update, t.undone.format(role=last["role_name"], time=time))
+    await reply(update, t.undone.format(role=texts.segment_name(t, last), time=time))
 
 
 @command("language")
@@ -629,6 +645,7 @@ def register(app: Application) -> None:
     app.add_handler(CallbackQueryHandler(new_role, pattern=r"^new$"))
     app.add_handler(CallbackQueryHandler(picked_category, pattern=r"^c:[a-z]+$"))
     app.add_handler(CallbackQueryHandler(picked_language, pattern=r"^l:(en|ru|it)$"))
-    app.add_handler(CallbackQueryHandler(picked_role, pattern=r"^r:\d+$"))
-    app.add_handler(CallbackQueryHandler(picked_minutes, pattern=r"^m:\d+:\d+$"))
+    app.add_handler(CallbackQueryHandler(choose_category, pattern=r"^k(:\d+)?$"))
+    app.add_handler(CallbackQueryHandler(picked_role, pattern=r"^r:(\d+|[a-z]+)$"))
+    app.add_handler(CallbackQueryHandler(picked_minutes, pattern=r"^m:(\d+|[a-z]+):\d+$"))
     app.add_handler(Msg(filters.TEXT & ~filters.COMMAND, free_text))

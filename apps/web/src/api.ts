@@ -2,7 +2,7 @@
 
 import { savedLang, type Lang } from "./i18n";
 import { inTelegram } from "./telegram";
-import type { Achievement, AchievementFields, Cleared, Day, Figure, Highlight, Household, LinkCode, Period, Profile, Role, Sheet, SheetPeriod, SkillStatus, SkillTest, User, Wheel } from "./types";
+import type { Achievement, AchievementFields, Cleared, Day, Figure, Highlight, Household, LinkCode, Period, Profile, Role, Sheet, SheetPeriod, SkillStatus, SkillTest, Target, User, Wheel } from "./types";
 
 const BASE = "/api";
 const TOKEN_KEY = "whoami.token";
@@ -16,6 +16,17 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** Ответ, за которым нет нашего сервера: он выключен, а отвечают nginx или Cloudflare (520–530). */
+const GATEWAY = (status: number) => [502, 503, 504].includes(status) || (status >= 520 && status <= 530);
+
+/** До сервера не достучались: то же самое потом может получиться. */
+export function isOffline(e: unknown): boolean {
+  return !(e instanceof ApiError) || GATEWAY(e.status);
+}
+
+/** Выключенный ноутбук может не ответить вовсе; дольше ждать нет смысла. */
+const TIMEOUT_MS = 20_000;
 
 let onUnauthorized: () => void = () => {};
 export function setUnauthorizedHandler(fn: () => void) {
@@ -65,10 +76,14 @@ async function request<T>(method: string, path: string, body?: unknown, form = f
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const res = await fetch(BASE + path, { method, headers, body: payload });
+  // фото по слабой сети уходит долго, его не торопим
+  const signal = body instanceof Blob ? undefined : AbortSignal.timeout?.(TIMEOUT_MS);
+  const res = await fetch(BASE + path, { method, headers, body: payload, signal });
   if (res.status === 204) return undefined as T;
   // картинку нельзя просто указать в <img src>: запросу нужен токен
   if (res.ok && res.headers.get("Content-Type")?.startsWith("image/")) return (await res.blob()) as T;
+  // «успех» не от нас: например, страница входа в чужой Wi-Fi
+  if (res.ok && !res.headers.get("Content-Type")?.includes("json")) throw new TypeError("not our server");
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401 && t) onUnauthorized();
@@ -109,15 +124,19 @@ export const api = {
   deleteAvatar: () => request<void>("DELETE", "/me/avatar"),
 
   roles: () => request<Role[]>("GET", "/roles"),
-  addRole: (body: Partial<Role> & { name: string }) => request<Role>("POST", "/roles", body),
+  addRole: (body: Partial<Role> & { name: string; client_id?: string }) => request<Role>("POST", "/roles", body),
   patchRole: (id: number, body: Partial<Role>) => request<Role>("PATCH", `/roles/${id}`, body),
   deleteRole: (id: number) => request<void>("DELETE", `/roles/${id}`),
 
   day: (day: string, userId?: number) => request<Day>("GET", `/days/${day}${q({ user_id: userId })}`),
-  addSegment: (day: string, role_id: number, minutes: number, note?: string) =>
-    request<Day>("POST", `/days/${day}/segments`, { role_id, minutes, note: note || null, source: "web" }),
+  days: (since: string) => request<Day[]>("GET", `/days${q({ since })}`),
+  addSegment: (day: string, target: Target, minutes: number, client_id?: string) => {
+    const what = "roleId" in target ? { role_id: target.roleId } : { category: target.category, note: target.note };
+    return request<Day>("POST", `/days/${day}/segments`, { ...what, minutes, source: "web", client_id });
+  },
   deleteSegment: (day: string, id: number) => request<void>("DELETE", `/days/${day}/segments/${id}`),
-  addHighlight: (day: string, text: string) => request<Highlight>("POST", `/days/${day}/highlights`, { text }),
+  addHighlight: (day: string, text: string, client_id?: string) =>
+    request<Highlight>("POST", `/days/${day}/highlights`, { text, client_id }),
   deleteHighlight: (day: string, id: number) => request<void>("DELETE", `/days/${day}/highlights/${id}`),
 
   wheel: (period: Period, date?: string, userId?: number) =>

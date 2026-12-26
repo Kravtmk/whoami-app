@@ -128,6 +128,26 @@
   color-scheme: dark;
 }
 
+[data-theme="christmas"] {
+  --bg-solid: #0b1f1a;
+  --bg: radial-gradient(900px 600px at 100% -10%, #4a1218 0%, transparent 60%),
+    radial-gradient(800px 600px at -10% 0%, #14493a 0%, transparent 60%), #0b1f1a;
+  --card: rgb(15 42 34 / 0.92);
+  --card-border: rgb(244 201 93 / 0.28);
+  --text: #f7f1e1;
+  --muted: #a9bfb0;
+  --line: #24493c;
+  --field: #0c2620;
+  --accent: #f4c95d;
+  --accent-2: #f09a4a;
+  --accent-text: #2b1503;
+  --error: #ff8a80;
+  --shadow: 0 0 0 1px rgb(244 201 93 / 0.05), 0 14px 40px rgb(0 0 0 / 0.5);
+  --c1: #e5484d; --c2: #f4c95d; --c3: #3fb37f; --c4: #8fd3ff;
+  --c5: #f7f1e1; --c6: #c98bd9; --c7: #f09a4a; --c8: #7fa8a0;
+  color-scheme: dark;
+}
+
 /* ---------- основа ---------- */
 
 :where(:root) {
@@ -231,6 +251,8 @@ h3 { font-size: 1rem; margin-bottom: 8px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .error { color: var(--error); font-size: 0.9rem; }
+.sync { border-left: 4px solid var(--accent-2); margin-bottom: 14px; }
+.sync p { margin: 0; }
 .note { font-size: 0.9rem; }
 
 /* поля и кнопки */
@@ -279,6 +301,8 @@ code { background: var(--field); padding: 3px 8px; border-radius: 8px; font-size
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: var(--accent-text); border-color: transparent !important;
 }
+
+.chip.no-role { border-style: dashed; }
 
 /* сегментный переключатель */
 .seg { display: inline-flex; background: var(--field); border-radius: 12px; padding: 3px; gap: 2px; }

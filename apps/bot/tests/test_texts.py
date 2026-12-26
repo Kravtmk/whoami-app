@@ -54,9 +54,11 @@ def test_day_summary():
         "tracked_minutes": 690,
         "unaccounted_minutes": 750,
         "segments": [
-            {"role_name": "Сон", "minutes": 450},
-            {"role_name": "Дети", "minutes": 200},
-            {"role_name": "Дети", "minutes": 40},
+            {"role_name": "Сон", "category": None, "note": None, "minutes": 450},
+            {"role_name": "Дети", "category": None, "note": None, "minutes": 200},
+            {"role_name": "Дети", "category": None, "note": None, "minutes": 40},
+            {"role_name": None, "category": "life", "note": "у друзей", "minutes": 60},
+            {"role_name": None, "category": "life", "note": None, "minutes": 30},
         ],
         "highlights": [{"text": "50 отжиманий"}],
     }
@@ -64,6 +66,8 @@ def test_day_summary():
     assert out.startswith("Аккаунт: Папа (логин papa)")
     assert "Сон: 7 ч 30 мин" in out
     assert "Дети: 4 ч" in out
+    assert "Семья и близкие (у друзей): 1 ч" in out
+    assert "Семья и близкие: 30 мин" in out
     assert "Остальное: 12 ч 30 мин" in out
     assert "• 50 отжиманий" in out
 
@@ -79,6 +83,7 @@ def test_wheel_summary_has_no_judgement():
         "rest_minutes": 840,
         "rest_share": 0.5833,
         "outside_wheel_minutes": 0,
+        "no_role": [{"category": "life", "minutes": 240, "share": 0.1667}],
         "roles": [
             {"name": "Сон", "minutes": 450, "share": 0.3125, "sleeping": False},
             {"name": "DevOps", "minutes": 150, "share": 0.1042, "sleeping": False},
@@ -88,6 +93,7 @@ def test_wheel_summary_has_no_judgement():
     out = texts.wheel_summary(RU, wheel)
     assert out.splitlines()[1].endswith("Сон · 7 ч 30 мин")
     assert "Муж: спит" in out
+    assert "17% Семья и близкие, без роли · 4 ч" in out
     assert "58% Остальное · 14 ч" in out
     assert "Дней с записями: 1 из 7" in out
     for word in ("молодец", "плохо", "хорошо", "цель"):

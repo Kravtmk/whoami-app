@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DICTS } from "./i18n";
 import type { Wheel, WheelRole } from "./types";
-import { arcs, byCategories, colorFor, PALETTE, restItem } from "./wheel";
+import { arcs, byCategories, colorFor, noRoleItems, PALETTE, restItem } from "./wheel";
 
 const { ru } = DICTS;
 
@@ -67,7 +67,7 @@ const role = (id: number, category: WheelRole["category"], minutes: number): Whe
 
 describe("byCategories", () => {
   it("sums minutes per category in fixed order and skips empty categories", () => {
-    const out = byCategories(ru, [role(1, "body", 420), role(2, "work", 120), role(3, "work", 60), role(4, "growth", 0)]);
+    const out = byCategories(ru, { roles: [role(1, "body", 420), role(2, "work", 120), role(3, "work", 60), role(4, "growth", 0)] });
     expect(out.map((c) => c.name)).toEqual(["Работа", "Развитие", "Тело"]);
     expect(out[0].minutes).toBe(180);
     expect(out[0].share).toBeCloseTo(180 / 1440);
@@ -78,21 +78,45 @@ describe("byCategories", () => {
 
   it("shows leisure between body and home", () => {
     // сон 8 ч, игры 5 ч, тренировка 1 ч, школа 6 ч
-    const out = byCategories(ru, [
+    const out = byCategories(ru, { roles: [
       role(1, "home", 0), role(2, "body", 480), role(3, "leisure", 300), role(4, "body", 60), role(5, "growth", 360),
-    ]);
+    ] });
     expect(out.map((c) => c.name)).toEqual(["Развитие", "Тело", "Досуг", "Дом"]);
     expect(out[2]).toMatchObject({ minutes: 300, share: 300 / 1440 });
   });
 
   it("keeps sleep apart from body", () => {
     const sleep = { ...role(1, "sleep", 480), name: "Сон" };
-    const out = byCategories(ru, [sleep, role(2, "body", 60)]);
+    const out = byCategories(ru, { roles: [sleep, role(2, "body", 60)] });
     expect(out.map((c) => [c.name, c.minutes, c.hint])).toEqual([["Тело", 60, "r2"], ["Сон", 480, undefined]]);
   });
 
   it("handles no time at all", () => {
-    const out = byCategories(ru, [role(1, "life", 0)]);
+    const out = byCategories(ru, { roles: [role(1, "life", 0)] });
     expect(out[0]).toMatchObject({ name: "Семья и близкие", share: 0, sleeping: true });
+  });
+});
+
+describe("time without a role", () => {
+  const no_role = [
+    { category: "body" as const, minutes: 60, share: 60 / 1440 },
+    { category: "life" as const, minutes: 240, share: 240 / 1440 },
+  ];
+
+  it("is a slice of its own next to roles", () => {
+    expect(noRoleItems(ru, { no_role }).map((i) => [i.name, i.minutes])).toEqual([
+      ["Семья и близкие, без роли", 240], ["Тело, без роли", 60],
+    ]);
+    expect(noRoleItems(ru, {})).toEqual([]); // ответ, сохранённый прежней версией
+  });
+
+  it("adds up with roles of the same category", () => {
+    const out = byCategories(ru, { roles: [role(1, "life", 120), role(2, "work", 0)], no_role });
+    expect(out.map((c) => [c.name, c.minutes, c.hint, c.sleeping])).toEqual([
+      ["Работа", 0, "r2", true],
+      ["Семья и близкие", 360, "r1 · без роли", false],
+      ["Тело", 60, "без роли", false],
+    ]);
+    expect(out[1].share).toBeCloseTo(360 / 1440);
   });
 });

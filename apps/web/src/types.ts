@@ -38,12 +38,18 @@ export interface Role {
 
 export interface Segment {
   id: number;
-  role_id: number;
-  role_name: string;
+  role_id: number | null;
+  role_name: string | null;
+  /** только у записей без роли; в копиях, сохранённых до 0.11, поля нет */
+  category?: RoleCategory | null;
   minutes: number;
   note: string | null;
   source: "web" | "bot" | "api";
+  client_id?: string | null;
 }
+
+/** На что записать время: на роль или, если подходящей нет, просто на категорию. */
+export type Target = { roleId: number } | { category: RoleCategory; note?: string };
 
 export interface Highlight {
   id: number;
@@ -73,6 +79,12 @@ export interface WheelRole {
   sleeping: boolean;
 }
 
+export interface WheelCategory {
+  category: RoleCategory;
+  minutes: number;
+  share: number;
+}
+
 export interface Wheel {
   user_id: number;
   period: Period | SheetPeriod;
@@ -89,6 +101,8 @@ export interface Wheel {
   rest_share: number;
   outside_wheel_minutes: number;
   roles: WheelRole[];
+  /** время без роли; в ответах, сохранённых до 0.11, поля нет */
+  no_role?: WheelCategory[];
 }
 
 export type SkillStatus = "no" | "claimed" | "proven";
@@ -148,7 +162,7 @@ export type SheetPeriod = "month" | "12weeks" | "year";
 
 export interface SheetDay {
   day: string;
-  time: { role_id: number; minutes: number }[];
+  time: { role_id: number | null; category: RoleCategory | null; minutes: number }[];
   highlights: string[];
 }
 

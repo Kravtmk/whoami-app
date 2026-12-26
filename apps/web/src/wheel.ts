@@ -1,7 +1,7 @@
 // Геометрия кольцевой диаграммы без библиотек.
 
 import type { Dict } from "./i18n";
-import { CATEGORIES, CATEGORY_COLOR, type Wheel, type WheelRole } from "./types";
+import { CATEGORIES, CATEGORY_COLOR, type RoleCategory, type Segment, type Wheel, type WheelRole } from "./types";
 
 // Цвета ролей берутся из темы: переменные --c1..--c8 в styles.css.
 export const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--c${i + 1})`);
@@ -61,7 +61,7 @@ export interface WheelItem {
   share: number;
   color: string;
   sleeping: boolean;
-  /** для категорий: какие роли в неё вошли */
+  /** для категорий: что в неё вошло */
   hint?: string;
 }
 
@@ -76,23 +76,47 @@ export function byRoles(roles: WheelRole[]): WheelItem[] {
   }));
 }
 
-/** Сумма минут по категориям. Категория «спит», если ни у одной её роли нет времени. */
-export function byCategories(t: Dict, roles: WheelRole[]): WheelItem[] {
+/** Время без роли бледнее: рядом роль может быть того же цвета, что и категория. */
+export const noRoleColor = (cat: RoleCategory) => `color-mix(in srgb, ${CATEGORY_COLOR[cat]} 55%, var(--card))`;
+
+export const segmentName = (t: Dict, s: Pick<Segment, "role_name" | "category">): string =>
+  s.role_name ?? (s.category ? t.category[s.category] : "");
+
+/** Время без роли: по куску на категорию, стоит после ролей. */
+export function noRoleItems(t: Dict, w: Pick<Wheel, "no_role">): WheelItem[] {
+  return CATEGORIES.flatMap((cat) =>
+    (w.no_role ?? [])
+      .filter((x) => x.category === cat)
+      .map((x) => ({
+        key: `n${cat}`,
+        name: t.wheel.withoutRole(t.category[cat]),
+        minutes: x.minutes,
+        share: x.share,
+        color: noRoleColor(cat),
+        sleeping: false,
+      })),
+  );
+}
+
+/** Сумма минут по категориям. Категория «спит», если времени в ней нет. */
+export function byCategories(t: Dict, { roles, no_role = [] }: Pick<Wheel, "roles" | "no_role">): WheelItem[] {
   return CATEGORIES
     .map((cat) => {
       const rs = roles.filter((r) => r.category === cat);
-      const minutes = rs.reduce((s, r) => s + r.minutes, 0);
-      const names = rs.map((r) => r.name).join(", ");
+      const extra = no_role.filter((x) => x.category === cat);
+      const all = [...rs, ...extra];
+      const minutes = all.reduce((s, x) => s + x.minutes, 0);
+      const names = [rs.map((r) => r.name).join(", "), extra.length ? t.wheel.noRole : ""].filter(Boolean).join(" · ");
       return {
         key: `c${cat}`,
         name: t.category[cat],
         minutes,
-        share: rs.reduce((s, r) => s + r.share, 0),
+        share: all.reduce((s, x) => s + x.share, 0),
         color: CATEGORY_COLOR[cat],
-        sleeping: rs.length > 0 && minutes === 0,
+        sleeping: minutes === 0,
         // «Сон» под «Сон» не повторяем
         hint: names === t.category[cat] ? undefined : names,
-        count: rs.length,
+        count: all.length,
       };
     })
     .filter((c) => c.count > 0)

@@ -6,7 +6,7 @@ import { useI18n } from "../i18n";
 import { itemShare } from "../skills";
 import { CATEGORY_COLOR, FIGURES, type Figure, type Period, type Profile as ProfileData, type User } from "../types";
 import { errorText, useAsync } from "../useAsync";
-import { arcs, byRoles, restItem } from "../wheel";
+import { arcs, byRoles, noRoleItems, restItem } from "../wheel";
 import AvatarEditor from "./AvatarEditor";
 import ClearCard from "./ClearCard";
 
@@ -45,7 +45,7 @@ export default function Profile({ person, userId, onPerson, onOpenTests }: Props
     }
   }
 
-  const items = byRoles(w?.roles ?? []).filter((i) => !i.sleeping);
+  const items = w ? [...byRoles(w.roles).filter((i) => !i.sleeping), ...noRoleItems(t, w)] : [];
   const rest = w && items.length ? restItem(t, w) : null;
   if (rest) items.push(rest);
   const ring = arcs(

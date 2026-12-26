@@ -162,9 +162,11 @@ class Api:
         return await self._as_user(tg, "GET", f"/days/{day}")
 
     async def add_segment(
-        self, tg: int, role_id: int, minutes: int, note: str | None = None
+        self, tg: int, target: str, minutes: int, note: str | None = None
     ) -> dict:
-        body = {"role_id": role_id, "minutes": minutes, "source": "bot"}
+        """target — номер роли или, если подходящей роли нет, категория: «7», «life»."""
+        what = {"role_id": int(target)} if target.isdigit() else {"category": target}
+        body = {**what, "minutes": minutes, "source": "bot"}
         if note:
             body["note"] = note
         return await self._as_user(tg, "POST", "/days/today/segments", json=body)

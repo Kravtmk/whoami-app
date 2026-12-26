@@ -10,7 +10,7 @@ SECRETS = {"telegram_bot_token": "123456:TEST", "bot_api_token": "x" * 16}
 def test_handlers_register():
     app = Application.builder().token("123456:TEST").build()
     handlers.register(app)
-    assert len(app.handlers[0]) == 26
+    assert len(app.handlers[0]) == 27
 
 
 async def test_health_server():
@@ -111,6 +111,41 @@ async def test_bare_minutes_ask_role_with_save_buttons():
     assert "papa" in text
     btn = kw["reply_markup"].inline_keyboard[0][0]
     assert btn.callback_data == "m:7:60"
+
+
+async def test_log_time_without_a_role():
+    ctx = _Ctx()
+    fake = ctx.application.bot_data["api"]
+    added = []
+
+    async def add_segment(tg, target, minutes):
+        added.append((target, minutes))
+        seg = {"role_id": None, "role_name": None, "category": target, "minutes": minutes}
+        day = {"tracked_minutes": minutes, "unaccounted_minutes": 1440 - minutes}
+        return {"segments": [seg], **day}
+
+    fake.add_segment = add_segment
+    ask = _Upd("240")
+    await handlers.free_text(ask, ctx)
+    assert "k:240" in _buttons(ask.effective_message.sent[-1][1])
+
+    pick = _press("k:240")
+    await handlers.choose_category(pick, ctx)
+    buttons = _buttons(pick.effective_message.sent[-1][1])
+    assert "m:life:240" in buttons
+    assert "m:work:240" not in buttons  # роль «Работа» уже есть
+
+    done = _press("m:life:240")
+    await handlers.picked_minutes(done, ctx)
+    assert "Семья и близкие — 4 ч" in done.effective_message.sent[-1][0]
+
+    # то же без минут заранее: сначала категория, потом минуты текстом
+    pick = _press("k")
+    await handlers.choose_category(pick, ctx)
+    assert "r:life" in _buttons(pick.effective_message.sent[-1][1])
+    await handlers.picked_role(_press("r:life"), ctx)
+    await handlers.free_text(_Upd("1:30"), ctx)
+    assert added == [("life", 240), ("life", 90)]
 
 
 async def test_language_button_switches_menu():
