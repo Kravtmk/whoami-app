@@ -1,4 +1,4 @@
-"""День: факты времени по ролям и хайлайты."""
+"""День: факты времени по ролям (или категориям, если роли нет) и хайлайты."""
 
 from datetime import date
 from typing import Annotated
@@ -83,7 +83,8 @@ def day_out(user_id: int, day: date, log: DayLog | None) -> DayOut:
             SegmentOut(
                 id=s.id,
                 role_id=s.role_id,
-                role_name=s.role.name,
+                role_name=s.role.name if s.role else None,
+                category=s.category,
                 minutes=s.minutes,
                 note=s.note,
                 source=s.source,
@@ -123,13 +124,13 @@ def get_day(day: DayParam, user: ViewedUser, db: DB) -> DayOut:
 @router.post("/{day}/segments", response_model=DayOut, status_code=201)
 def add_segment(day: DayParam, body: SegmentIn, user: CurrentUser, db: DB) -> DayOut:
     d = parse_day(day, user)
-    role = own_role(db, user.id, body.role_id)
+    role = own_role(db, user.id, body.role_id) if body.role_id is not None else None
     # Блокируем строку дня, чтобы два параллельных запроса не перешли 1440 минут
     log = lock_log(db, user.id, d)
     # Повтор проверяем раньше правил: запись уже принята, даже если роль с тех пор выключили
     if already_sent(db, Segment, user.id, body.client_id):
         return day_out(user.id, d, log)
-    if role.status == RoleStatus.off:
+    if role and role.status == RoleStatus.off:
         db.rollback()
         raise Problem(status.HTTP_409_CONFLICT, "role_is_off")
     if day_tracked_minutes(db, log.id) + body.minutes > DAY_MINUTES:
@@ -138,7 +139,8 @@ def add_segment(day: DayParam, body: SegmentIn, user: CurrentUser, db: DB) -> Da
     db.add(Segment(day_log_id=log.id, **body.model_dump()))
     db.commit()
     SEGMENTS_CREATED.labels(body.source.value).inc()
-    MINUTES_LOGGED.labels(role.category.value).inc(body.minutes)
+    category = role.category if role else body.category
+    MINUTES_LOGGED.labels(category.value).inc(body.minutes)
     db.refresh(log)
     return day_out(user.id, d, log)
 

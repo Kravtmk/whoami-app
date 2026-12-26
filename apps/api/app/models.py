@@ -165,17 +165,27 @@ class DayLog(Base):
 
 
 class Segment(Base):
-    """Факт времени: сколько минут человек провёл в роли. Не оценка."""
+    """Факт времени: сколько минут человек провёл в роли. Не оценка.
+
+    Если роли для этого нет (гости, поликлиника), вместо неё стоит только категория.
+    """
 
     __tablename__ = "segments"
-    __table_args__ = (CheckConstraint("minutes > 0 AND minutes <= 1440", name="minutes"),)
+    __table_args__ = (
+        CheckConstraint("minutes > 0 AND minutes <= 1440", name="minutes"),
+        CheckConstraint("(role_id IS NULL) <> (category IS NULL)", name="role_or_category"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     day_log_id: Mapped[int] = mapped_column(
         ForeignKey("day_logs.id", ondelete="CASCADE"), index=True
     )
     # RESTRICT: роль с фактами нельзя удалить, только выключить
-    role_id: Mapped[int] = mapped_column(ForeignKey("roles.id", ondelete="RESTRICT"), index=True)
+    role_id: Mapped[int | None] = mapped_column(
+        ForeignKey("roles.id", ondelete="RESTRICT"), index=True
+    )
+    # Только у записей без роли. У остальных категория берётся из роли: её могут поменять
+    category: Mapped[RoleCategory | None] = mapped_column(_enum(RoleCategory, "role_category"))
     minutes: Mapped[int] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[SegmentSource] = mapped_column(
@@ -185,7 +195,7 @@ class Segment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     day_log: Mapped[DayLog] = relationship(back_populates="segments")
-    role: Mapped[Role] = relationship()
+    role: Mapped[Role | None] = relationship()
 
 
 class Highlight(Base):

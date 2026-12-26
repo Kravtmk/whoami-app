@@ -69,6 +69,31 @@ describe("queue", () => {
   });
 });
 
+describe("time without a role", () => {
+  const day = "2026-12-25";
+  const friends: Op = { id: "a", kind: "segment.add", tempId: -6, day, category: "life", note: "у друзей", minutes: 240 };
+  const view = applyOps(base, [friends, { id: "b", kind: "segment.add", tempId: -7, day, roleId: 2, roleName: "Dad", minutes: 60 }]);
+
+  it("is shown before the server has seen it", () => {
+    const d = dayView(1, day, view);
+    expect(d.tracked_minutes).toBe(300);
+    expect(d.segments[0]).toMatchObject({ role_id: null, role_name: null, category: "life", note: "у друзей" });
+    expect(d.segments[1].role_name).toBe("Dad");
+  });
+
+  it("is counted in the wheel apart from roles and from paused time", () => {
+    const w = wheelView(1, "week", day, view)!;
+    expect(w.no_role).toEqual([{ category: "life", minutes: 240, share: 0.0556 }]);
+    expect(w).toMatchObject({ counted_days: 3, tracked_minutes: 960, outside_wheel_minutes: 60 });
+    expect(w.roles.find((r) => r.name === "Dad")?.minutes).toBe(180);
+  });
+
+  it("is not touched when a role gets its real id", () => {
+    expect(replaceId([friends], -5, 77)).toEqual([friends]);
+    expect(replaceId([{ id: "c", kind: "segment.delete", day, segmentId: -6 }], -6, 9)[0]).toMatchObject({ segmentId: 9 });
+  });
+});
+
 describe("wheel", () => {
   it("knows the bounds of a period", () => {
     expect(periodBounds("week", "2026-12-27")).toEqual(["2026-12-21", "2026-12-27"]);

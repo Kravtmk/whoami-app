@@ -28,15 +28,15 @@ def _days(db: DB, user_id: int, start: date, end: date) -> list[SheetDay]:
         return days.setdefault(day, SheetDay(day=day, time=[], highlights=[]))
 
     time = (
-        select(DayLog.day, Segment.role_id, func.sum(Segment.minutes))
+        select(DayLog.day, Segment.role_id, Segment.category, func.sum(Segment.minutes))
         .join(Segment, Segment.day_log_id == DayLog.id)
-        .join(Role, Segment.role_id == Role.id)
+        .outerjoin(Role, Segment.role_id == Role.id)
         .where(*mine)
-        .group_by(DayLog.day, Segment.role_id, Role.sort)
-        .order_by(DayLog.day, Role.sort, Segment.role_id)
+        .group_by(DayLog.day, Segment.role_id, Segment.category, Role.sort)
+        .order_by(DayLog.day, Role.sort.nulls_last(), Segment.role_id, Segment.category)
     )
-    for day, role_id, minutes in db.execute(time):
-        at(day).time.append(SheetTime(role_id=role_id, minutes=int(minutes)))
+    for day, role_id, category, minutes in db.execute(time):
+        at(day).time.append(SheetTime(role_id=role_id, category=category, minutes=int(minutes)))
     texts = (
         select(DayLog.day, Highlight.text)
         .join(Highlight, Highlight.day_log_id == DayLog.id)

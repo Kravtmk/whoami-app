@@ -13,6 +13,10 @@ def log(client, headers, day, role, minutes):
     assert client.post(f"/days/{day}/segments", json=body, headers=headers).status_code == 201
 
 
+def time(role, minutes, category=None):
+    return {"role_id": role, "category": category, "minutes": minutes}
+
+
 def test_grid_is_always_12_weeks_and_period_moves_the_wheel(client, papa):
     sleep = sleep_role(client, papa)
     work = make_role(client, papa, "DevOps", "work")
@@ -25,11 +29,11 @@ def test_grid_is_always_12_weeks_and_period_moves_the_wheel(client, papa):
     s = sheet(client, papa)
     assert (s["start"], s["end"], s["wheel"]["days"]) == ("2026-09-28", "2026-12-20", 84)
     assert s["days"] == [
-        {"day": "2026-09-28", "time": [{"role_id": sleep, "minutes": 480}], "highlights": []},
+        {"day": "2026-09-28", "time": [time(sleep, 480)], "highlights": []},
         {"day": "2026-12-18", "time": [], "highlights": ["Лео ДР"]},
         {
             "day": "2026-12-19",
-            "time": [{"role_id": sleep, "minutes": 420}, {"role_id": work, "minutes": 120}],
+            "time": [time(sleep, 420), time(work, 120)],
             "highlights": [],
         },
     ]

@@ -3,7 +3,7 @@
 import type { Dict } from "./i18n";
 import { isoDate } from "./format";
 import type { Role, Sheet, SheetDay } from "./types";
-import { colorFor, restItem, type WheelItem } from "./wheel";
+import { colorFor, noRoleItems, restItem, type WheelItem } from "./wheel";
 
 export interface Week {
   start: string;
@@ -52,6 +52,7 @@ export function idealRows(t: Dict, s: Pick<Sheet, "wheel" | "roles">): IdealRow[
     sleeping: r.sleeping,
     ideal: percentOf(ideals.get(r.role_id)),
   }));
+  for (const item of noRoleItems(t, s.wheel)) rows.push({ ...item, ideal: null });
   const rest = restItem(t, s.wheel);
   const left = 100 - idealTotal(s.roles);
   const hasIdeal = rows.some((r) => r.ideal !== null);

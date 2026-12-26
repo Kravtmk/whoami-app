@@ -7,7 +7,7 @@ function describe(t: Dict, op: Op): string {
   const day = "day" in op ? `${new Date(`${op.day}T00:00:00`).toLocaleDateString(t.locale, { day: "numeric", month: "short" })}: ` : "";
   switch (op.kind) {
     case "segment.add":
-      return `${day}${op.roleName}, ${fmtMinutes(t, op.minutes)}`;
+      return `${day}${"roleId" in op ? op.roleName : t.category[op.category]}, ${fmtMinutes(t, op.minutes)}`;
     case "highlight.add":
       return `${day}${op.text}`;
     case "role.add":

@@ -67,6 +67,7 @@ MESSAGES: dict[Language, dict[str, str]] = {
         "string_too_long": "at most {max_length} characters",
         "string_pattern_mismatch": "contains characters that are not allowed",
         "unknown_timezone": "unknown time zone",
+        "role_or_category": "pick either a role or a category",
     },
     Language.ru: {
         "registration_closed": "Регистрация закрыта. Попроси админа семьи добавить тебя",
@@ -109,6 +110,7 @@ MESSAGES: dict[Language, dict[str, str]] = {
         "string_too_long": "максимум символов: {max_length}",
         "string_pattern_mismatch": "есть недопустимые символы",
         "unknown_timezone": "неизвестный часовой пояс",
+        "role_or_category": "нужна либо роль, либо категория",
     },
     Language.it: {
         "registration_closed": "Registrazione chiusa. Chiedi all’amministratore della famiglia",
@@ -151,6 +153,7 @@ MESSAGES: dict[Language, dict[str, str]] = {
         "string_too_long": "al massimo {max_length} caratteri",
         "string_pattern_mismatch": "contiene caratteri non ammessi",
         "unknown_timezone": "fuso orario sconosciuto",
+        "role_or_category": "serve un ruolo oppure una categoria",
     },
 }
 

@@ -11,7 +11,7 @@ import {
   type Change, type Op, type RoleChange, type Snapshot,
 } from "./offline";
 import { inTelegram } from "./telegram";
-import type { Day, Household, Period, Role, RoleCategory, User, Wheel } from "./types";
+import type { Day, Household, Period, Role, RoleCategory, Target, User, Wheel } from "./types";
 
 interface State {
   me: User | null;
@@ -176,7 +176,7 @@ async function send(user: number, op: Op): Promise<void> {
       await gone(api.deleteRole(op.roleId));
       return done(user, op, undefined, (b) => applyOps(b, [op]));
     case "segment.add": {
-      const day = await api.addSegment(op.day, op.roleId, op.minutes, op.id);
+      const day = await api.addSegment(op.day, op, op.minutes, op.id);
       const id = day.segments.find((s) => s.client_id === op.id)?.id;
       return done(user, op, id, (b) => ({
         ...b, days: { ...b.days, [op.day]: { segments: day.segments, highlights: day.highlights } },
@@ -438,14 +438,18 @@ const local = {
     return dayView(user, date, applyOps({ ...v, days: { [date]: old } }, read(user).ops.filter((op) => "day" in op)));
   },
 
-  async addSegment(date: string, roleId: number, minutes: number): Promise<Day> {
+  async addSegment(date: string, target: Target, minutes: number): Promise<Day> {
     const v = await view();
-    const known = real(read(signedIn()), roleId);
-    const role = v.roles.find((r) => r.id === known);
-    if (!role) throw new ApiError(404, text().noRole);
+    let what: { roleId: number; roleName: string } | Exclude<Target, { roleId: number }>;
+    if ("roleId" in target) {
+      const roleId = real(read(signedIn()), target.roleId);
+      const role = v.roles.find((r) => r.id === roleId);
+      if (!role) throw new ApiError(404, text().noRole);
+      what = { roleId, roleName: role.name };
+    } else what = target;
     const { tracked_minutes } = await local.day(date);
     if (tracked_minutes + minutes > DAY_MINUTES) throw new ApiError(409, text().dayFull);
-    push({ kind: "segment.add", tempId: tempId(), day: date, roleId: known, roleName: role.name, minutes });
+    push({ kind: "segment.add", tempId: tempId(), day: date, minutes, ...what });
     return local.day(date);
   },
 
@@ -494,7 +498,7 @@ const direct: Data = {
   patchRole: api.patchRole,
   deleteRole: api.deleteRole,
   day: api.day,
-  addSegment: (date, roleId, minutes) => api.addSegment(date, roleId, minutes),
+  addSegment: (date, target, minutes) => api.addSegment(date, target, minutes),
   deleteSegment: api.deleteSegment,
   addHighlight: async (day, value) => void (await api.addHighlight(day, value)),
   deleteHighlight: api.deleteHighlight,

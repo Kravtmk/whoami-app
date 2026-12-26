@@ -56,7 +56,7 @@ async def test_error_detail_is_passed_to_user(api):
         return_value=httpx.Response(409, json={"detail": "В сутках только 1440 минут"})
     )
     with pytest.raises(ApiError) as exc:
-        await api.add_segment(1, role_id=1, minutes=100)
+        await api.add_segment(1, "1", minutes=100)
     assert exc.value.status == 409
     assert "1440" in exc.value.detail
 

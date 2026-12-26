@@ -114,6 +114,17 @@ def role_card(t: Texts, role: dict) -> str:
     return "\n".join([card, "", *explained])
 
 
+def free_categories(t: Texts, roles: list[dict]) -> dict[str, str]:
+    """Категории для времени без роли. «Сон» не повторяем: он уже есть среди ролей."""
+    taken = {r["name"].casefold() for r in roles if r["status"] != "off"}
+    return {code: name for code, name in t.categories.items() if name.casefold() not in taken}
+
+
+def segment_name(t: Texts, segment: dict) -> str:
+    """Роль, а у времени без роли — категория."""
+    return segment["role_name"] or t.categories[segment["category"]]
+
+
 def day_summary(t: Texts, day: dict, me: dict) -> str:
     lines = [account_line(t, me), "", f"{day['day']}"]
     if not day["segments"]:
@@ -121,7 +132,8 @@ def day_summary(t: Texts, day: dict, me: dict) -> str:
     else:
         totals: dict[str, int] = {}
         for s in day["segments"]:
-            totals[s["role_name"]] = totals.get(s["role_name"], 0) + s["minutes"]
+            name = segment_name(t, s) + (f" ({s['note']})" if s["note"] else "")
+            totals[name] = totals.get(name, 0) + s["minutes"]
         for name, minutes in sorted(totals.items(), key=lambda kv: -kv[1]):
             lines.append(f"{name}: {fmt_minutes(t, minutes)}")
     lines.append("")
@@ -147,6 +159,10 @@ def wheel_summary(t: Texts, wheel: dict) -> str:
             continue
         pct = round(r["share"] * 100)
         lines.append(f"{bar(r['share'])} {pct}% {r['name']} · {fmt_minutes(t, r['minutes'])}")
+    for c in sorted(wheel["no_role"], key=lambda c: -c["minutes"]):
+        pct = round(c["share"] * 100)
+        name = t.without_role.format(category=t.categories[c["category"]])
+        lines.append(f"{bar(c['share'])} {pct}% {name} · {fmt_minutes(t, c['minutes'])}")
     if wheel["rest_minutes"]:
         pct = round(wheel["rest_share"] * 100)
         rest = fmt_minutes(t, wheel["rest_minutes"])

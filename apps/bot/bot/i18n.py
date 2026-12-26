@@ -34,6 +34,9 @@ class Texts:
     no_roles: str
     which_role: str
     which_role_for: str
+    btn_no_role: str
+    which_category: str
+    without_role: str
     how_long: str
     bad_minutes: str
     unknown: str
@@ -154,6 +157,9 @@ EN = Texts(
     no_roles="You have no roles turned on. Press “{roles}” to turn one on or add a new one.",
     which_role="Which role?",
     which_role_for="{time}: which role?",
+    btn_no_role="No role fits",
+    which_category="Which category?",
+    without_role="{category}, no role",
     how_long="How long? Press a button or type it, for example: 40, 1:30, 2h, 1h15",
     bad_minutes="I did not get how long that is. Examples: 40, 1:30, 2h, 1h15",
     unknown="I did not get that. Press “{log}” or just type the minutes, for example 60 or 1:30.",
@@ -303,6 +309,9 @@ RU = Texts(
     no_roles="У тебя нет включённых ролей. Нажми «{roles}», чтобы включить или добавить.",
     which_role="Какая роль?",
     which_role_for="{time} — какая роль?",
+    btn_no_role="Нет подходящей роли",
+    which_category="Какая категория?",
+    without_role="{category}, без роли",
     how_long="Сколько? Нажми кнопку или напиши, например: 40, 1:30, 2ч, 1ч15",
     bad_minutes="Не понял, сколько это. Примеры: 40, 1:30, 2ч, 1ч15",
     unknown="Не понял. Нажми «{log}» или просто напиши минуты, например 60 или 1:30.",
@@ -452,6 +461,9 @@ IT = Texts(
     no_roles="Non hai ruoli attivi. Premi «{roles}» per attivarne o aggiungerne uno.",
     which_role="Quale ruolo?",
     which_role_for="{time}: quale ruolo?",
+    btn_no_role="Nessun ruolo adatto",
+    which_category="Quale categoria?",
+    without_role="{category}, senza ruolo",
     how_long="Quanto? Premi un pulsante o scrivi, per esempio: 40, 1:30, 2h, 1h15",
     bad_minutes="Non ho capito quanto tempo è. Esempi: 40, 1:30, 2h, 1h15",
     unknown="Non ho capito. Premi «{log}» o scrivi solo i minuti, per esempio 60 o 1:30.",

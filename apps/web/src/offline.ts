@@ -2,7 +2,7 @@
 // Здесь нет ни сети, ни хранилища, поэтому всё проверяется тестами. Хранит и отправляет store.ts.
 
 import { DAY_MINUTES } from "./format";
-import type { Day, Highlight, Period, Role, RoleCategory, Segment, Wheel, WheelRole } from "./types";
+import type { Day, Highlight, Period, Role, RoleCategory, Segment, Wheel, WheelCategory, WheelRole } from "./types";
 
 export type DayCopy = Pick<Day, "segments" | "highlights">;
 
@@ -24,7 +24,10 @@ export type Change =
   | { kind: "role.add"; tempId: number; name: string; category: RoleCategory }
   | { kind: "role.patch"; roleId: number; change: RoleChange }
   | { kind: "role.delete"; roleId: number }
-  | { kind: "segment.add"; tempId: number; day: string; roleId: number; roleName: string; minutes: number }
+  | ({ kind: "segment.add"; tempId: number; day: string; minutes: number } & (
+      | { roleId: number; roleName: string }
+      | { category: RoleCategory; note?: string }
+    ))
   | { kind: "segment.delete"; day: string; segmentId: number }
   | { kind: "highlight.add"; tempId: number; day: string; text: string }
   | { kind: "highlight.delete"; day: string; highlightId: number };
@@ -69,7 +72,10 @@ export function applyOps(base: Snapshot, ops: Op[]): Snapshot {
         break;
       case "segment.add": {
         const s: Segment = {
-          id: op.tempId, role_id: op.roleId, role_name: op.roleName, minutes: op.minutes, note: null, source: "web",
+          id: op.tempId, minutes: op.minutes, source: "web",
+          ...("roleId" in op
+            ? { role_id: op.roleId, role_name: op.roleName, category: null, note: null }
+            : { role_id: null, role_name: null, category: op.category, note: op.note ?? null }),
         };
         change(op.day, (d) => ({ ...d, segments: [...d.segments, s] }));
         break;
@@ -116,7 +122,7 @@ export function dayView(userId: number, day: string, view: Snapshot): Day {
     day,
     tracked_minutes: tracked,
     unaccounted_minutes: Math.max(0, DAY_MINUTES - tracked),
-    segments: segments.map((s) => ({ ...s, role_name: names.get(s.role_id) ?? s.role_name })),
+    segments: segments.map((s) => (s.role_id === null ? s : { ...s, role_name: names.get(s.role_id) ?? s.role_name })),
     highlights,
   };
 }
@@ -148,13 +154,15 @@ export function wheelView(userId: number, period: Period, date: string, view: Sn
   if (start < view.since) return null;
 
   const minutes = new Map<number, number>();
+  const noRole = new Map<RoleCategory, number>();
   let tracked = 0;
   let counted = 0;
   for (const [day, { segments }] of Object.entries(view.days)) {
     if (day < start || day > end || segments.length === 0) continue;
     counted++;
     for (const s of segments) {
-      minutes.set(s.role_id, (minutes.get(s.role_id) ?? 0) + s.minutes);
+      if (s.role_id !== null) minutes.set(s.role_id, (minutes.get(s.role_id) ?? 0) + s.minutes);
+      else if (s.category) noRole.set(s.category, (noRole.get(s.category) ?? 0) + s.minutes);
       tracked += s.minutes;
     }
   }
@@ -175,6 +183,7 @@ export function wheelView(userId: number, period: Period, date: string, view: Sn
         sleeping: m === 0,
       };
     });
+  const no_role: WheelCategory[] = [...noRole].map(([category, m]) => ({ category, minutes: m, share: of(m, full) }));
   const rest = Math.max(0, full - tracked);
   return {
     user_id: userId, period, start, end, days,
@@ -184,7 +193,8 @@ export function wheelView(userId: number, period: Period, date: string, view: Sn
     counted_days: counted,
     rest_minutes: rest,
     rest_share: of(rest, full),
-    outside_wheel_minutes: tracked - roles.reduce((sum, r) => sum + r.minutes, 0),
+    outside_wheel_minutes: tracked - [...roles, ...no_role].reduce((sum, x) => sum + x.minutes, 0),
     roles,
+    no_role,
   };
 }

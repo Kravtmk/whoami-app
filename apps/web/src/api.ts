@@ -2,7 +2,7 @@
 
 import { savedLang, type Lang } from "./i18n";
 import { inTelegram } from "./telegram";
-import type { Achievement, AchievementFields, Cleared, Day, Figure, Highlight, Household, LinkCode, Period, Profile, Role, Sheet, SheetPeriod, SkillStatus, SkillTest, User, Wheel } from "./types";
+import type { Achievement, AchievementFields, Cleared, Day, Figure, Highlight, Household, LinkCode, Period, Profile, Role, Sheet, SheetPeriod, SkillStatus, SkillTest, Target, User, Wheel } from "./types";
 
 const BASE = "/api";
 const TOKEN_KEY = "whoami.token";
@@ -130,8 +130,10 @@ export const api = {
 
   day: (day: string, userId?: number) => request<Day>("GET", `/days/${day}${q({ user_id: userId })}`),
   days: (since: string) => request<Day[]>("GET", `/days${q({ since })}`),
-  addSegment: (day: string, role_id: number, minutes: number, client_id?: string) =>
-    request<Day>("POST", `/days/${day}/segments`, { role_id, minutes, source: "web", client_id }),
+  addSegment: (day: string, target: Target, minutes: number, client_id?: string) => {
+    const what = "roleId" in target ? { role_id: target.roleId } : { category: target.category, note: target.note };
+    return request<Day>("POST", `/days/${day}/segments`, { ...what, minutes, source: "web", client_id });
+  },
   deleteSegment: (day: string, id: number) => request<void>("DELETE", `/days/${day}/segments/${id}`),
   addHighlight: (day: string, text: string, client_id?: string) =>
     request<Highlight>("POST", `/days/${day}/highlights`, { text, client_id }),

@@ -4,7 +4,7 @@ import { useI18n } from "../i18n";
 import { data, useSync } from "../store";
 import type { Period } from "../types";
 import { useAsync } from "../useAsync";
-import { arcs, byCategories, byRoles, restItem } from "../wheel";
+import { arcs, byCategories, byRoles, noRoleItems, restItem, type WheelItem } from "../wheel";
 
 const PERIODS: Period[] = ["day", "week", "month", "year"];
 
@@ -30,7 +30,8 @@ export default function WheelPage({ userId, onOpenSheet }: { userId?: number; on
     [period, date, userId, userId === undefined ? rev : 0],
   );
 
-  const items = view === "roles" ? byRoles(w?.roles ?? []) : byCategories(t, w?.roles ?? []);
+  let items: WheelItem[] = [];
+  if (w) items = view === "roles" ? [...byRoles(w.roles), ...noRoleItems(t, w)] : byCategories(t, w);
   const rest = w ? restItem(t, w) : null;
   if (rest) items.push(rest);
   const rings = arcs(

@@ -19,7 +19,7 @@ from .models import (
     SkillAnswer,
     User,
 )
-from .schemas import ClearedOut, Period, WheelOut, WheelRole
+from .schemas import ClearedOut, Period, WheelCategory, WheelOut, WheelRole
 from .security import hash_password
 
 DAY_MINUTES = 24 * 60
@@ -112,13 +112,14 @@ def build_wheel(db: Session, user: User, period: Period, anchor: date) -> WheelO
     period_minutes = days * DAY_MINUTES
 
     rows = db.execute(
-        select(Segment.role_id, func.sum(Segment.minutes))
+        select(Segment.role_id, Segment.category, func.sum(Segment.minutes))
         .join(DayLog, Segment.day_log_id == DayLog.id)
         .where(DayLog.user_id == user.id, DayLog.day >= start, DayLog.day <= end)
-        .group_by(Segment.role_id)
+        .group_by(Segment.role_id, Segment.category)
     ).all()
-    by_role = {role_id: int(minutes) for role_id, minutes in rows}
-    tracked = sum(by_role.values())
+    by_role = {role_id: int(minutes) for role_id, _, minutes in rows if role_id is not None}
+    by_category = {cat: int(minutes) for role_id, cat, minutes in rows if role_id is None}
+    tracked = sum(by_role.values()) + sum(by_category.values())
 
     # Колесо — это сутки. Дни без единой записи в него не входят: про них ничего не известно,
     # и за месяц или год «Остальное» вытеснило бы все роли.
@@ -157,6 +158,16 @@ def build_wheel(db: Session, user: User, period: Period, anchor: date) -> WheelO
             )
         )
 
+    no_role = [
+        WheelCategory(
+            category=category,
+            minutes=by_category[category],
+            share=round(by_category[category] / wheel_minutes, 4),
+        )
+        for category in RoleCategory
+        if category in by_category
+    ]
+
     return WheelOut(
         user_id=user.id,
         period=period,
@@ -169,6 +180,7 @@ def build_wheel(db: Session, user: User, period: Period, anchor: date) -> WheelO
         counted_days=counted_days,
         rest_minutes=rest,
         rest_share=round(rest / wheel_minutes, 4) if wheel_minutes else 0.0,
-        outside_wheel_minutes=tracked - inside,
+        outside_wheel_minutes=tracked - inside - sum(by_category.values()),
         roles=wheel_roles,
+        no_role=no_role,
     )
