@@ -99,6 +99,8 @@ class User(Base):
     )
     # Видит ли семья лучшие навыки в профиле. Пока человек сам не открыл — нет
     skills_shared: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Детский вид сайта: большие картинки и три вкладки. Включает админ семьи
+    kids_view: Mapped[bool] = mapped_column(default=False, server_default=false())
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     # Растёт при смене пароля: токены с прежним числом перестают работать
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

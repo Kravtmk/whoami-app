@@ -65,6 +65,16 @@ export default function Family({ me, household, onChanged }: Props) {
     }
   }
 
+  async function setKids(id: number, on: boolean) {
+    setMsg("");
+    try {
+      await api.setKidsView(id, on);
+      await onChanged();
+    } catch (err) {
+      setMsg(errorText(t, err));
+    }
+  }
+
   const member = household.members.find((m) => m.id === memberId);
   const until = code && new Date(code.expires_at).toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" });
 
@@ -87,9 +97,19 @@ export default function Family({ me, household, onChanged }: Props) {
                   {t.password.memberOpen}
                 </button>
               )}
+              {me.is_admin && !m.is_admin && (
+                <label className="switch">
+                  {t.family.kidsView}
+                  <input
+                    type="checkbox" role="switch" aria-label={`${t.family.kidsView}: ${m.name}`}
+                    checked={m.kids_view ?? false} onChange={(e) => void setKids(m.id, e.target.checked)}
+                  />
+                </label>
+              )}
             </li>
           ))}
         </ul>
+        {me.is_admin && household.members.some((m) => !m.is_admin) && <p className="muted small">{t.family.kidsAbout}</p>}
       </div>
 
       {member && <MemberPasswordCard key={member.id} member={member} onClose={() => setMemberId(null)} />}

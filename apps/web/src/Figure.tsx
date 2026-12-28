@@ -25,10 +25,12 @@ const PUFFS = [
 interface Props {
   figure: FigureId;
   clarity: number;
+  /** розово-сиреневые краски детского вида вместо чёрно-белых */
+  bright?: boolean;
 }
 
 /** Содержимое окошка внутри колеса: фон, фигура и дымка. Рисовать внутри <svg viewBox="0 0 320 320">. */
-export default function Figure({ figure, clarity }: Props) {
+export default function Figure({ figure, clarity, bright = false }: Props) {
   const id = useId();
   const h = haze(clarity);
   const ref = (name: string) => `url(#${id}${name})`;
@@ -39,14 +41,14 @@ export default function Figure({ figure, clarity }: Props) {
           <circle cx="160" cy="160" r={R} />
         </clipPath>
         <radialGradient id={`${id}bg`} cx="0.5" cy="0.36" r="0.72">
-          <stop offset="0" stopColor="#f3f3f5" />
-          <stop offset="0.55" stopColor="#c6c8ce" />
-          <stop offset="1" stopColor="#868a94" />
+          <stop offset="0" stopColor={bright ? "#fff6fb" : "#f3f3f5"} />
+          <stop offset="0.55" stopColor={bright ? "#ffd3ea" : "#c6c8ce"} />
+          <stop offset="1" stopColor={bright ? "#b9a0e8" : "#868a94"} />
         </radialGradient>
         <linearGradient id={`${id}ink`} x1="0" y1="50" x2="0" y2="282" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#15161a" />
-          <stop offset="0.6" stopColor="#2b2d34" />
-          <stop offset="1" stopColor="#5b5f69" />
+          <stop offset="0" stopColor={bright ? "#2a1836" : "#15161a"} />
+          <stop offset="0.6" stopColor={bright ? "#45275c" : "#2b2d34"} />
+          <stop offset="1" stopColor={bright ? "#6a4a86" : "#5b5f69"} />
         </linearGradient>
         <radialGradient id={`${id}puff`}>
           <stop offset="0" stopColor="#f6f6f8" stopOpacity="0.95" />

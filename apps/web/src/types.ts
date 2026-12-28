@@ -15,6 +15,8 @@ export interface User {
   is_admin: boolean;
   household_id: number;
   telegram_linked: boolean;
+  /** детский вид; в сессиях, сохранённых до 0.12, поля нет */
+  kids_view?: boolean;
   /** когда поставили аватарку; null — её нет */
   avatar_at: string | null;
 }

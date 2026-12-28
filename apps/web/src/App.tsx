@@ -9,6 +9,7 @@ import Tests from "./pages/Tests";
 import Achievements from "./pages/Achievements";
 import SheetPage from "./pages/SheetPage";
 import Family from "./pages/Family";
+import Kids from "./pages/Kids";
 import Avatar, { forgetAvatars } from "./Avatar";
 import LangPicker from "./LangPicker";
 import SyncBar from "./SyncBar";
@@ -88,6 +89,15 @@ export default function App() {
   useEffect(() => (userId === undefined ? undefined : startSync()), [userId]);
   useEffect(refresh, [tab]);
 
+  // админ мог включить или выключить детский вид, пока приложение лежало в фоне
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && token.get()) void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [load]);
+
   if (loading) return <div className="center muted">{t.loading}</div>;
   if (!me || !household)
     return (
@@ -125,6 +135,9 @@ export default function App() {
     setMe(u);
     setHousehold((h) => h && { ...h, members: h.members.map((m) => (m.id === u.id ? u : m)) });
   }
+
+  if (me.kids_view)
+    return <Kids me={me} problem={error} onPickLang={(l) => void pickLang(l)} onSignOut={() => void signOut()} />;
 
   const viewed = household.members.find((m) => m.id === viewId) ?? me;
   const readOnly = viewed.id !== me.id;

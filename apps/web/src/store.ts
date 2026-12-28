@@ -11,7 +11,7 @@ import {
   type Change, type Op, type RoleChange, type Snapshot,
 } from "./offline";
 import { inTelegram } from "./telegram";
-import type { Day, Household, Period, Role, RoleCategory, Target, User, Wheel } from "./types";
+import type { Achievement, Day, Household, Period, Profile, Role, RoleCategory, Target, User, Wheel } from "./types";
 
 interface State {
   me: User | null;
@@ -471,6 +471,10 @@ const local = {
     return mine || remembered(`wheel ${userId ?? "me"} ${period} ${date}`, () => api.wheel(period, date, userId));
   },
 
+  // детская вкладка «Я»: без сервера показываем то, что видели в прошлый раз
+  profile: (): Promise<Profile> => remembered("my profile", () => api.profile()),
+  achievements: (): Promise<Achievement[]> => remembered("my achievements", api.achievements),
+
   /** Стереть всё. Сначала отправляем очередь, иначе она вернула бы стёртое. */
   async clearStatistics(achievements: boolean) {
     await sync();
@@ -503,6 +507,8 @@ const direct: Data = {
   addHighlight: async (day, value) => void (await api.addHighlight(day, value)),
   deleteHighlight: api.deleteHighlight,
   wheel: api.wheel,
+  profile: () => api.profile(),
+  achievements: api.achievements,
   clearStatistics: api.clearStatistics,
   realId: (id) => id,
 };

@@ -15,6 +15,7 @@ from ..schemas import (
     ClearedOut,
     HouseholdOut,
     MemberIn,
+    MemberPatch,
     MePatch,
     RegisterIn,
     RegistrationOut,
@@ -119,6 +120,22 @@ def add_member(body: MemberIn, user: CurrentUser, db: DB) -> UserOut:
     )
     db.commit()
     USERS_REGISTERED.inc()
+    return user_out(member)
+
+
+@router.patch("/household/members/{user_id}", response_model=UserOut)
+def update_member(user_id: int, body: MemberPatch, user: CurrentUser, db: DB) -> UserOut:
+    """Включить или выключить детский вид. Записи человека от этого не меняются."""
+    if not user.is_admin:
+        raise Problem(status.HTTP_403_FORBIDDEN, "admin_only_kids")
+    member = db.get(User, user_id)
+    if member is None or member.household_id != user.household_id:
+        raise Problem(status.HTTP_404_NOT_FOUND, "user_not_found")
+    # в детском виде нет вкладки «Семья»: админ не смог бы включить всё обратно
+    if member.is_admin and body.kids_view:
+        raise Problem(status.HTTP_409_CONFLICT, "kids_view_for_admin")
+    member.kids_view = body.kids_view
+    db.commit()
     return user_out(member)
 
 

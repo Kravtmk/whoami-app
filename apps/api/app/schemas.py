@@ -56,6 +56,10 @@ class MemberIn(_TZ):
     language: Language | None = Field(default=None, description="по умолчанию как у админа")
 
 
+class MemberPatch(BaseModel):
+    kids_view: bool = Field(description="детский вид сайта")
+
+
 class MePatch(BaseModel):
     language: Language
 
@@ -70,6 +74,7 @@ class UserOut(BaseModel):
     language: Language
     is_admin: bool
     household_id: int
+    kids_view: bool = False
     telegram_linked: bool = False
     avatar_at: datetime | None = Field(default=None, description="null — аватарки нет")
 

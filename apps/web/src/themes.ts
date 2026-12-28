@@ -26,7 +26,8 @@ export function savedTheme(): string {
   return THEMES.some((x) => x.id === t) ? (t as string) : "auto";
 }
 
-function setTheme(id: string) {
+/** Показать тему, не запоминая её как выбор человека. */
+export function setTheme(id: string) {
   const html = document.documentElement;
   if (id === "auto") html.removeAttribute("data-theme");
   else html.dataset.theme = id;
