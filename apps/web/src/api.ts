@@ -118,6 +118,7 @@ export const api = {
   household: () => request<Household>("GET", "/household"),
   addMember: (body: { name: string; login: string; password: string; timezone: string; language: Lang; is_admin: boolean }) =>
     request<User>("POST", "/household/members", body),
+  setKidsView: (id: number, kids_view: boolean) => request<User>("PATCH", `/household/members/${id}`, { kids_view }),
 
   avatar: (id: number) => request<Blob>("GET", `/household/members/${id}/avatar`),
   putAvatar: (jpeg: Blob) => request<User>("PUT", "/me/avatar", jpeg),

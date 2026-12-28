@@ -69,6 +69,8 @@ def _profile(db: DB, viewer: User, user: User) -> ProfileOut:
         )
         clarity = (days + min(started / CLEAR_TESTS, 1)) / 2
         skills = best_skills(viewer, answers)
+    if user.kids_view:
+        clarity = days  # тестов в детском виде нет, без них дымка застряла бы на половине
     return ProfileOut(
         user_id=user.id,
         name=user.name,
