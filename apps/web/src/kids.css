@@ -44,7 +44,14 @@
 }
 .k-tile b { font-size: 1.2rem; line-height: 1.1; }
 .k-tile.done { border-color: var(--thing); background: color-mix(in srgb, var(--thing) 28%, var(--bg-solid)); }
-.k-tile.done .k-time { color: inherit; }
+.k-tile.done .k-time { color: inherit; max-width: 100%; overflow-wrap: anywhere; font-size: 0.85rem; }
+.k-sum { padding: 3px 12px; border-radius: 999px; background: #fff; color: #2b1836; font-size: 1.15rem; line-height: 1.2; font-weight: 900; }
+
+/* весь день полоской: цветное внесено, серое ещё свободно */
+.k-today { padding: 10px 14px 12px; border: 2px solid var(--edge); border-radius: 22px; background: var(--white); }
+.k-today b { display: block; margin-bottom: 8px; font-size: 1.15rem; line-height: 1.2; }
+.k-today div { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: #e6dcea; }
+.k-today i { flex: 0 1 0; }
 .k-tile.small { min-height: 110px; border-radius: 22px; }
 .k-tile.small b { font-size: 0.95rem; }
 .k-time { display: block; font-size: 0.95rem; line-height: 1.2; }

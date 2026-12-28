@@ -217,6 +217,7 @@ export const en = {
     things: { sleep: "Sleep", school: "School", games: "Games", sport: "Sport", family: "Family", help: "Helping" },
     hello: (name: string) => `Hi, ${name}!`,
     pick: "Tap what you did today",
+    today: (time: string) => `Today so far: ${time}`,
     howLong: "How long?",
     already: (time: string) => `You have ${time}. Any more?`,
     amounts: { little: "A little", hour: "An hour", long: "Long", short: "Not much", usual: "As usual", half: "Half a day", full: "All day" },

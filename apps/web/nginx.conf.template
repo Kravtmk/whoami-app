@@ -47,9 +47,9 @@ server {
     stub_status;
   }
 
-  # Служебное: метрики, документация и ручки бота. Prometheus и бот ходят прямо в api:8000,
+  # Служебное: метрики, документация, ручки бота и «Челленджей». Prometheus, бот и «Челленджи» ходят прямо в api:8000,
   # документация дома открыта на http://localhost:8000/docs
-  location ~ ^/api/+(metrics|docs|redoc|openapi\.json|readyz|healthz|bot)(/|$) {
+  location ~ ^/api/+(metrics|docs|redoc|openapi\.json|readyz|healthz|bot|apps)(/|$) {
     return 404;
   }
 

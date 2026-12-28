@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     # Общий секрет между API и ботом. Пустой = служебные ручки /bot выключены.
     bot_api_token: str = Field(default="", description="секрет для заголовка X-Bot-Token")
+    # Общий секрет с приложением «Челленджи». Пустой = ручка /apps выключена.
+    challenges_token: str = Field(default="", description="секрет для заголовка X-App-Token")
     # Токен бота нужен API, чтобы проверить подпись Telegram при входе из Mini App.
     # Пустой = вход из Telegram выключен.
     telegram_bot_token: str = Field(default="", description="токен от @BotFather")

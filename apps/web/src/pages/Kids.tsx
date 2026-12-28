@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { api } from "../api";
 import Avatar from "../Avatar";
 import FigureView from "../Figure";
-import { DAY_MINUTES, isoDate } from "../format";
+import { DAY_MINUTES, fmtMinutes, isoDate } from "../format";
 import { useI18n, type Lang } from "../i18n";
 import "../kids.css";
 import { byThing, minutesOf, targetOf, THINGS, timeInWords, type ThingId } from "../kids";
 import LangPicker from "../LangPicker";
 import { Picture } from "../Pictures";
-import { data, useSync } from "../store";
+import { data, refresh, useSync } from "../store";
 import SyncBar from "../SyncBar";
 import { ask, inTelegram } from "../telegram";
 import ThemePicker from "../ThemePicker";
@@ -75,6 +75,7 @@ export default function Kids({ me, problem, onPickLang, onSignOut }: Props) {
     setMsg("");
     setText("");
     setScreen(next);
+    refresh(); // время могло прийти из Челленджей или от бота
     window.scrollTo(0, 0);
   }
 
@@ -98,6 +99,11 @@ export default function Kids({ me, problem, onPickLang, onSignOut }: Props) {
   const done = byThing(day.data?.segments ?? [], roles.data ?? []);
   const tracked = day.data?.tracked_minutes ?? 0;
   const highlights = day.data?.highlights ?? [];
+  // день по цветам: и для полоски на «Моём дне», и для колеса
+  const slices = [
+    ...THINGS.map((x) => ({ key: x.id as ThingId | "other", value: minutesOf(done.get(x.id)), color: x.color })),
+    { key: "other" as const, value: minutesOf(done.get("other")), color: OTHER_COLOR },
+  ];
 
   const addBest = (value: string) =>
     run(async () => {
@@ -111,9 +117,21 @@ export default function Kids({ me, problem, onPickLang, onSignOut }: Props) {
         return (
           <>
             <Head me={me} title={t.kids.hello(me.name)} hint={t.kids.pick} />
+            {tracked > 0 && (
+              <div className="k-today">
+                <b>{t.kids.today(words(tracked))}</b>
+                <div aria-hidden="true">
+                  {slices.filter((s) => s.value > 0).map((s) => (
+                    <i key={s.key} style={{ flexGrow: s.value, background: s.color }} />
+                  ))}
+                  <i style={{ flexGrow: Math.max(0, DAY_MINUTES - tracked) }} />
+                </div>
+              </div>
+            )}
             <div className="k-tiles">
               {THINGS.map((x) => {
-                const minutes = minutesOf(done.get(x.id));
+                const mine = done.get(x.id) ?? [];
+                const minutes = minutesOf(mine);
                 return (
                   <button
                     key={x.id}
@@ -129,7 +147,11 @@ export default function Kids({ me, problem, onPickLang, onSignOut }: Props) {
                     <b>{t.kids.things[x.id]}</b>
                     {minutes > 0 && (
                       <>
-                        <span className="k-time">{words(minutes)}</span>
+                        <span className="k-sum">{words(minutes)}</span>
+                        {/* из чего сложилось: 3 ч + 1 ч */}
+                        {mine.length > 1 && (
+                          <span className="k-time">{mine.map((s) => fmtMinutes(t, s.minutes).replaceAll(" ", "\u00a0")).join(" + ")}</span>
+                        )}
                         <span className="k-check">
                           <Line icon="check" size={18} />
                         </span>
@@ -203,10 +225,6 @@ export default function Kids({ me, problem, onPickLang, onSignOut }: Props) {
       }
 
       case "wheel": {
-        const slices = [
-          ...THINGS.map((x) => ({ key: x.id as ThingId | "other", value: minutesOf(done.get(x.id)), color: x.color })),
-          { key: "other" as const, value: minutesOf(done.get("other")), color: OTHER_COLOR },
-        ];
         const rings = arcs(slices, 160, 160, 154, 90, DAY_MINUTES);
         const count = THINGS.filter((x) => done.has(x.id)).length;
         const form = new Intl.PluralRules(t.locale).select(count) as keyof typeof t.kids.colors;

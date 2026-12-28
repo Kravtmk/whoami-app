@@ -214,6 +214,7 @@ export const it: Dict = {
     things: { sleep: "Sonno", school: "Scuola", games: "Giochi", sport: "Sport", family: "Famiglia", help: "Aiuto in casa" },
     hello: (name) => `Ciao, ${name}!`,
     pick: "Tocca cosa hai fatto oggi",
+    today: (time) => `Oggi finora: ${time}`,
     howLong: "Quanto tempo?",
     already: (time) => `Hai già ${time}. Ancora?`,
     amounts: { little: "Un pochino", hour: "Un’ora", long: "Tanto", short: "Poco", usual: "Come sempre", half: "Mezza giornata", full: "Tutto il giorno" },
