@@ -39,6 +39,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://whoami:whoami@db:5432/whoami}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
       BOT_API_TOKEN: ${BOT_API_TOKEN:-}
+      # общий секрет с приложением «Челленджи»: оно записывает время за сделанное
+      CHALLENGES_TOKEN: ${CHALLENGES_TOKEN:-}
       # этим токеном api проверяет подпись Telegram, когда сайт открыт внутри бота
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}

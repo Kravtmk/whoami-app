@@ -88,6 +88,7 @@ cd apps/web && npm ci && npm run dev   # веб на :5173, /api проксир�
 | DELETE | `/telegram/link` | отвязать Telegram |
 | POST | `/auth/telegram` | вход из Telegram без пароля: только привязанный Telegram, подпись Telegram, запуск не старше часа |
 | POST/GET | `/bot/link`, `/bot/token`, `/bot/reminders` | служебные ручки бота, заголовок `X-Bot-Token` |
+| PUT | `/apps/time/{day}/{client_id}` | «Челленджи» записывают время за сделанное (дом, тело), заголовок `X-App-Token`; повтор безопасен |
 
 Правила: у каждого свои роли, «Сон» создаётся сразу и называется на языке человека, пока его не переименуют. Вносить время можно только себе.
 Доли в колесе считаются от 24 часов: что не внесено, само попадает в «Остальное».
@@ -148,7 +149,7 @@ cd apps/web && npm ci && npm run dev   # веб на :5173, /api проксир�
 
 | Требование | api |
 | --- | --- |
-| Конфиг только через переменные окружения | `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL`, `JWT_SECRET`, `BOT_API_TOKEN` и `TELEGRAM_BOT_TOKEN` (секреты) |
+| Конфиг только через переменные окружения | `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL`, `JWT_SECRET`, `BOT_API_TOKEN`, `CHALLENGES_TOKEN` и `TELEGRAM_BOT_TOKEN` (секреты) |
 | Liveness | `GET /healthz` → 200, базу не трогает |
 | Readiness | `GET /readyz` → 200, если база отвечает, иначе 503 |
 | Метрики Prometheus | `GET /metrics`: `whoami_http_requests_total`, `whoami_http_request_duration_seconds`, `whoami_segments_created_total{source}`, `whoami_minutes_logged_total{category}`, `whoami_users_created_total`, `whoami_test_answers_total{test,status}` |

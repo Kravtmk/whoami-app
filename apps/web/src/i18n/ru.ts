@@ -214,6 +214,7 @@ export const ru: Dict = {
     things: { sleep: "Сон", school: "Школа", games: "Игры", sport: "Спорт", family: "Семья", help: "Помощь дома" },
     hello: (name) => `Привет, ${name}!`,
     pick: "Нажми, что было сегодня",
+    today: (time) => `Сегодня уже ${time}`,
     howLong: "Сколько времени?",
     already: (time) => `Уже есть ${time}. Было ещё?`,
     amounts: { little: "Чуть-чуть", hour: "Час", long: "Долго", short: "Мало", usual: "Как всегда", half: "Полдня", full: "Весь день" },

@@ -11,6 +11,7 @@ from .logging import setup_logging
 from .metrics import ObservabilityMiddleware
 from .routers import (
     achievements,
+    apps,
     auth,
     avatar,
     days,
@@ -24,7 +25,7 @@ from .routers import (
     wheel,
 )
 
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 
 
 def create_app() -> FastAPI:
@@ -52,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(achievements.router)
     app.include_router(telegram.router)
     app.include_router(telegram.bot)
+    app.include_router(apps.router)
 
     logging.getLogger("whoami").info(
         "api started", extra={"extra_fields": {"env": settings.app_env, "version": VERSION}}
