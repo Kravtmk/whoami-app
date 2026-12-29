@@ -23,6 +23,12 @@ server {
   access_log /dev/stdout json;
   server_tokens off;
 
+  # Адрес API спрашиваем у DNS заново, а не один раз при старте: после обновления api его
+  # контейнер получает новый адрес, и со старым сайт отвечал бы 502. Поэтому API_UPSTREAM в переменной.
+  # В Kubernetes имя нужно полное: http://api.whoami.svc.cluster.local:8000
+  resolver ${NGINX_LOCAL_RESOLVERS} valid=5s;
+  set $api ${API_UPSTREAM};
+
   add_header X-Content-Type-Options nosniff always;
   # Чужие сайты не могут показать нас в рамке. Исключение одно: Telegram в браузере
   # открывает приложения бота именно в рамке.
@@ -58,7 +64,7 @@ server {
     limit_req zone=auth burst=10 nodelay;
     limit_req_status 429;
     rewrite ^/api(/.*)$ $1 break;
-    proxy_pass ${API_UPSTREAM};
+    proxy_pass $api;
     proxy_set_header Host $host;
     proxy_set_header X-Request-ID $request_id;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -67,7 +73,8 @@ server {
 
   # API под /api/: префикс срезается, request_id уходит в логи API
   location /api/ {
-    proxy_pass ${API_UPSTREAM}/;
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass $api;
     proxy_set_header Host $host;
     proxy_set_header X-Request-ID $request_id;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

@@ -59,7 +59,7 @@ class Api:
             raise ApiError(r.status_code, str(detail))
         return r.json() if r.content else None
 
-    async def _token(self, telegram_id: int) -> str:
+    async def token(self, telegram_id: int) -> str:
         cached = self._tokens.get(telegram_id)
         if cached and cached.expires - time.time() > TOKEN_REFRESH_BEFORE:
             return cached.value
@@ -75,7 +75,7 @@ class Api:
         return data["access_token"]
 
     async def _as_user(self, telegram_id: int, method: str, url: str, **kw: Any) -> Any:
-        token = await self._token(telegram_id)
+        token = await self.token(telegram_id)
         try:
             return await self._request(
                 method, url, headers={"Authorization": f"Bearer {token}"}, **kw
@@ -85,7 +85,7 @@ class Api:
                 raise
             # токен отозван или аккаунт отвязан: пробуем один раз заново
             self._tokens.pop(telegram_id, None)
-            token = await self._token(telegram_id)
+            token = await self.token(telegram_id)
             return await self._request(
                 method, url, headers={"Authorization": f"Bearer {token}"}, **kw
             )
@@ -188,3 +188,13 @@ class Api:
         return await self._as_user(
             tg, "PUT", f"/tests/{test_id}/items/{item_id}", json={"status": status}
         )
+
+    # --- игра в чате ---
+
+    async def invite(self, tg: int, member_id: int) -> str | None:
+        """Код для личной ссылки. None — человек уже в боте, теперь ему можно играть в чате."""
+        url = f"/household/members/{member_id}/telegram-invite"
+        return (await self._as_user(tg, "POST", url))["code"]
+
+    async def people(self) -> list[dict]:
+        return await self._request("GET", "/bot/people", headers=self._bot_headers)

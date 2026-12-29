@@ -20,6 +20,12 @@ ClientId = Field(
     description="номер записи от клиента; повтор с тем же номером вернёт прежнюю запись",
 )
 Color = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+Emoji = Field(
+    default=None,
+    max_length=16,
+    pattern=r"^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\x{200D}\x{FE0F}]+$",
+    description="эмодзи роли; пусто — по категории",
+)
 
 
 class _TZ(BaseModel):
@@ -76,6 +82,7 @@ class UserOut(BaseModel):
     household_id: int
     kids_view: bool = False
     telegram_linked: bool = False
+    bot_player: bool = False
     avatar_at: datetime | None = Field(default=None, description="null — аватарки нет")
 
 
@@ -125,9 +132,13 @@ class LinkCodeOut(BaseModel):
     expires_at: datetime
 
 
+class InviteOut(BaseModel):
+    code: str | None = Field(description="для ссылки; null — человек уже в боте, ссылка не нужна")
+
+
 class BotLinkIn(BaseModel):
     telegram_id: int
-    code: str = Field(min_length=4, max_length=8)
+    code: str = Field(min_length=4, max_length=64)
 
 
 class BotUserIn(BaseModel):
@@ -137,6 +148,13 @@ class BotUserIn(BaseModel):
 class BotLinkOut(BaseModel):
     user_id: int
     name: str
+    language: Language
+    invited: bool = Field(description="вошёл по личной ссылке от админа")
+
+
+class BotPersonOut(BaseModel):
+    user_id: int
+    telegram_id: int
     language: Language
 
 
@@ -154,6 +172,7 @@ class RoleIn(BaseModel):
     category: RoleCategory = RoleCategory.other
     status: RoleStatus = RoleStatus.on
     color: str | None = Color
+    emoji: str | None = Emoji
     sort: int = 0
     ideal: int | None = Field(
         default=None, ge=0, le=100, description="желаемая доля суток в %, видна только себе"
@@ -166,6 +185,7 @@ class RolePatch(BaseModel):
     category: RoleCategory | None = None
     status: RoleStatus | None = None
     color: str | None = Color
+    emoji: str | None = Emoji
     sort: int | None = None
     ideal: int | None = Field(
         default=None, ge=0, le=100, description="желаемая доля суток в %, видна только себе"
@@ -180,6 +200,7 @@ class RoleOut(BaseModel):
     category: RoleCategory
     status: RoleStatus
     color: str | None
+    emoji: str | None
     sort: int
     ideal: int | None
 
@@ -250,6 +271,7 @@ class WheelRole(BaseModel):
     name: str
     category: RoleCategory
     color: str | None
+    emoji: str | None
     minutes: int
     share: float = Field(description="доля в колесе: от 24 часов каждого учтённого дня, 0..1")
     share_of_tracked: float = Field(description="доля от всего внесённого времени, 0..1")

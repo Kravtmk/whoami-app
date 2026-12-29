@@ -10,6 +10,8 @@ RUN npm run build
 # nginx от непривилегированного пользователя (uid 101), порт 8080
 FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
 ENV API_UPSTREAM=http://api:8000
+# адреса DNS контейнера попадут в ${NGINX_LOCAL_RESOLVERS} (скрипт образа nginx)
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /src/dist /usr/share/nginx/html
 EXPOSE 8080

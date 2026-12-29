@@ -4,16 +4,19 @@ import logging
 from functools import wraps
 
 from telegram import (
+    Bot,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
     LinkPreviewOptions,
+    MenuButtonCommands,
+    MenuButtonWebApp,
     ReplyKeyboardMarkup,
     Update,
     WebAppInfo,
 )
 from telegram.constants import ChatType, ParseMode
-from telegram.error import BadRequest
+from telegram.error import BadRequest, TelegramError
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, filters
 from telegram.ext import MessageHandler as Msg
 
@@ -40,8 +43,20 @@ MENUS = {
     )
     for code, t in LANGUAGES.items()
 }
+GAME_MENUS = {
+    code: ReplyKeyboardMarkup(
+        [
+            [KeyboardButton(t.game.btn_today)],
+            [KeyboardButton(t.game.btn_week), KeyboardButton(t.game.btn_wallet)],
+            [KeyboardButton(t.game.btn_more)],
+        ],
+        resize_keyboard=True,
+    )
+    for code, t in LANGUAGES.items()
+}
 PENDING_ROLE = "pending_role"  # ключ в user_data: роль или категория выбрана, ждём минуты текстом
 NEW_ROLE = "new_role"  # создаём роль: "" — ждём название текстом, иначе название, ждём категорию
+GAME_WAIT = "game_wait"  # «Челленджи» ждут текст: "own" — название занятия, "stake" — ставка
 CREATING_ROLE = {"text", "pick_category"}  # остальные кнопки и команды прерывают создание роли
 
 
@@ -70,6 +85,8 @@ def command(name: str):
             COMMANDS.labels(name).inc()
             if name not in CREATING_ROLE:
                 ctx.user_data.pop(NEW_ROLE, None)
+            if name != "text" and not name.startswith("game"):
+                ctx.user_data.pop(GAME_WAIT, None)
             t = LANGUAGES[await language(update, ctx)]
             try:
                 await fn(update, ctx, t, *args)
@@ -91,6 +108,17 @@ def command(name: str):
 
 def menu(t: Texts) -> ReplyKeyboardMarkup:
     return next(MENUS[code] for code, known in LANGUAGES.items() if known is t)
+
+
+def game_menu(t: Texts) -> ReplyKeyboardMarkup:
+    return next(GAME_MENUS[code] for code, known in LANGUAGES.items() if known is t)
+
+
+def add_game_button() -> None:
+    """«Челленджи» в общем меню: только если они подключены к этому боту."""
+    for code, t in LANGUAGES.items():
+        rows = [*MENUS[code].keyboard, [KeyboardButton(t.game.btn_game)]]
+        MENUS[code] = ReplyKeyboardMarkup(rows, resize_keyboard=True)
 
 
 async def reply(update: Update, text: str, **kw) -> None:
@@ -115,8 +143,37 @@ def tg_id(update: Update) -> int:
 
 @command("start")
 async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
+    if ctx.args and await enter_by_link(update, ctx, t, ctx.args[0]):
+        return
     me = await api(ctx).me(tg_id(update))
+    await set_app_button(ctx.bot, tg_id(update), me)
+    if me.get("bot_player") and not me.get("is_admin"):  # пришёл играть: общее меню по «Ещё»
+        from . import game_handlers
+
+        await game_handlers.open_game(update, ctx)
+        return
     await update.effective_message.reply_text(texts.start_linked(t, me), reply_markup=menu(t))
+
+
+async def enter_by_link(
+    update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts, code: str
+) -> bool:
+    """Личная ссылка от админа: t.me/бот?start=код. False — обычный /start."""
+    from . import game_handlers  # он сам берёт отсюда команды и меню
+
+    try:
+        res = await api(ctx).link(tg_id(update), code, await language(update, ctx))
+    except ApiError as exc:
+        try:
+            await api(ctx).me(tg_id(update))
+        except NotLinked:
+            await reply(update, t.link_failed.format(error=error_text(t, exc)))
+            return True
+        return False  # уже вошёл и нажал ту же ссылку ещё раз
+    t = LANGUAGES[pick(res["language"])]
+    await set_app_button(ctx.bot, tg_id(update), await api(ctx).me(tg_id(update)))
+    await game_handlers.welcome(update, ctx, t, res["name"])
+    return True
 
 
 @command("link")
@@ -130,10 +187,25 @@ async def link(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None
     except ApiError as exc:
         await reply(update, t.link_failed.format(error=error_text(t, exc)))
         return
+    await set_app_button(ctx.bot, tg_id(update), me)
     t = LANGUAGES[pick(res["language"])]  # дальше на языке аккаунта, а не Telegram
     await update.effective_message.reply_text(
         t.linked.format(account=texts.account_line(t, me), roles=t.btn_roles), reply_markup=menu(t)
     )
+
+
+async def set_app_button(bot: Bot, telegram_id: int, me: dict | None) -> None:
+    """Кнопка сайта слева от поля ввода. Не нужна, если человек вышел или играет только в чате."""
+    s = get_settings()
+    if not s.mini_app_url:
+        return
+    button = MenuButtonCommands()
+    if me and (me.get("is_admin") or not me.get("bot_player")):
+        button = MenuButtonWebApp(s.app_button, WebAppInfo(s.mini_app_url))
+    try:
+        await bot.set_chat_menu_button(chat_id=telegram_id, menu_button=button)
+    except TelegramError:
+        log.warning("set_chat_menu_button failed")
 
 
 @command("log")
@@ -215,6 +287,14 @@ async def free_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) ->
     if pressed:
         await pressed(update, ctx)
         return
+    from . import game, game_handlers
+
+    if in_game := game_handlers.ON_TEXT.get(game.button(text) or ""):
+        await in_game(update, ctx)
+        return
+    if GAME_WAIT in ctx.user_data:
+        await game_handlers.text(update, ctx)
+        return
     if NEW_ROLE in ctx.user_data:
         await name_role(update, ctx, t, text)
         return
@@ -223,6 +303,9 @@ async def free_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) ->
     if target is None:
         if minutes is not None:
             await choose_role(update, ctx, minutes)
+            return
+        if await game_handlers.is_player(update, ctx):
+            await game_handlers.lost(update, ctx)
             return
         # незнакомый текст (в том числе кнопки старого бота): заменяем клавиатуру на нашу
         await update.effective_message.reply_text(
@@ -253,6 +336,9 @@ async def today(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> Non
     day = await api(ctx).day(tg_id(update))
     me = await api(ctx).me(tg_id(update))
     await update.effective_message.reply_text(texts.day_summary(t, day, me), reply_markup=menu(t))
+    from . import game_handlers
+
+    await game_handlers.add_today(update, ctx, t, me)
 
 
 @command("week")
@@ -346,6 +432,7 @@ async def sign_out(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> 
         await reply(update, text, reply_markup=InlineKeyboardMarkup([row]))
         return
     await api(ctx).unlink(tg_id(update))
+    await set_app_button(ctx.bot, tg_id(update), None)
     ctx.user_data.clear()
     await reply(update, t.signed_out.format(login=login))
 

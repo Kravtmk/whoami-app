@@ -390,7 +390,7 @@ select.category { max-width: 100%; text-overflow: ellipsis; }
   .top .brand { white-space: nowrap; }
   .top .who { order: 1; flex: 1 0 100%; max-width: 100%; }
   .list li:has(.category) { flex-wrap: wrap; }
-  .list .grow:has(> .category) { flex-basis: calc(100% - 40px); }
+  .list .grow:has(> .category) { flex-basis: calc(100% - 96px); }
 }
 
 /* профиль: фигура внутри колеса, рядом навыки */
@@ -398,8 +398,20 @@ select.category { max-width: 100%; text-overflow: ellipsis; }
 .person svg { width: 100%; max-width: 340px; display: block; margin: 0 auto 12px; }
 .person .arc { stroke: var(--card); stroke-width: 1.5; }
 .person p, .profile .hint, .profile p { margin: 8px 0 0; }
-.who-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 0.9rem; }
-.who-list li { display: flex; align-items: center; gap: 6px; }
+.person .role-ring { max-width: 420px; }
+/* тёмные буквы на светлом секторе, белые на тёмном; где браузер не умеет считать, тёмные */
+.ring-text text { fill: #15141c; font-weight: 700; text-anchor: middle; }
+@supports (color: lch(from red l c h)) {
+  .ring-text text { fill: lch(from var(--slice) calc((49.4 - l) * infinity) 0 0); }
+}
+.ring-text.rest text { fill: var(--text); }
+.ring-mark { fill: var(--slice); stroke: var(--card); stroke-width: 2; }
+.ring-more summary { cursor: pointer; padding: 12px 0; font-size: 0.9rem; color: var(--muted); }
+.ring-more ul { list-style: none; margin: 0; padding: 0 0 6px; display: grid; gap: 10px; }
+.ring-more li { display: flex; align-items: center; gap: 8px; }
+.ring-emoji { width: 1.5em; text-align: center; }
+select.emoji { flex: none; width: 44px; min-height: 44px; padding: 6px 2px; font-size: 1.15rem; background: transparent; border-color: transparent; appearance: none; text-align: center; cursor: pointer; }
+select.emoji:hover { border-color: var(--line); }
 .haze { transition: opacity 0.8s ease; }
 .puff { animation: drift 16s ease-in-out infinite alternate; }
 .puff.back { animation-direction: alternate-reverse; animation-duration: 21s; }

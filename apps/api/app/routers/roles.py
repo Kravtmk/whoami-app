@@ -51,7 +51,7 @@ def create_role(body: RoleIn, user: CurrentUser, db: DB) -> Role:
 def update_role(role_id: int, body: RolePatch, user: CurrentUser, db: DB) -> Role:
     role = own_role(db, user.id, role_id)
     for field, value in body.model_dump(exclude_unset=True).items():
-        if value is None and field not in ("color", "ideal"):
+        if value is None and field not in ("color", "emoji", "ideal"):
             continue
         setattr(role, field, value)
     _commit_or_conflict(db)

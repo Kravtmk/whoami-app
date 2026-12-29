@@ -115,6 +115,8 @@ export const en = {
     category: "Category",
     delete: (role: string) => `Delete ${role}`,
     hasTime: (role: string) => `“${role}” already has time logged. You can turn it off, and the history will stay.`,
+    emojiOf: (role: string) => `Emoji of ${role}`,
+    emojiAbout: "Role emoji show up in the profile ring. Tap one to pick your own.",
     ideal: "Ideal, % of the day",
     idealOf: (role: string) => `Ideal for ${role}, % of the day`,
     idealAbout: "The number is your ideal: what share of the day you would like to give the role. Only you see it.",
@@ -199,6 +201,7 @@ export const en = {
   },
   profile: {
     label: (who: string) => `${who}: figure inside the wheel of roles`,
+    all: (n: number) => `Full list: ${n}`,
     skills: "Skills",
     best: "The best result in every exercise. Bright: proven. Pale: not proven yet. The percentage: how many people can do this much or more.",
     showAll: (n: number) => `Show all: ${n}`,

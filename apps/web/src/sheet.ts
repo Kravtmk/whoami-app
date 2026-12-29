@@ -29,7 +29,7 @@ export function roleColors(roles: Role[]): Map<number, string> {
   return new Map(roles.map((r, i) => [r.id, colorFor(r.color, i)]));
 }
 
-export interface IdealRow extends WheelItem {
+export interface IdealRow extends Omit<WheelItem, "emoji"> {
   /** доля 0..1; null — человек не задал */
   ideal: number | null;
 }

@@ -112,6 +112,8 @@ export const it: Dict = {
     category: "Categoria",
     delete: (role) => `Elimina ${role}`,
     hasTime: (role) => `Il ruolo «${role}» ha già del tempo registrato. Puoi spegnerlo, la cronologia resta.`,
+    emojiOf: (role) => `Emoji del ruolo ${role}`,
+    emojiAbout: "Le emoji dei ruoli si vedono nell’anello del profilo. Toccane una per scegliere la tua.",
     ideal: "Ideale, % della giornata",
     idealOf: (role) => `Ideale per ${role}, % della giornata`,
     idealAbout: "Il numero è il tuo ideale: quanta parte della giornata vorresti dare al ruolo. Lo vedi solo tu.",
@@ -196,6 +198,7 @@ export const it: Dict = {
   },
   profile: {
     label: (who) => `${who}: figura dentro la ruota dei ruoli`,
+    all: (n) => `Elenco completo: ${n}`,
     skills: "Abilità",
     best: "Il risultato migliore di ogni esercizio. Vivide: verificate. Tenui: per ora solo a parole. La percentuale: quante persone fanno così o di più.",
     showAll: (n) => `Mostra tutte: ${n}`,

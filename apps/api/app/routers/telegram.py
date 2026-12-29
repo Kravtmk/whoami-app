@@ -4,6 +4,9 @@
 бот через /bot/link связывает telegram_id с аккаунтом -> дальше бот получает
 короткий токен через /bot/token и ходит в обычные ручки API от имени человека.
 
+Кто не хочет заходить на сайт, входит по личной ссылке от админа семьи: в ней длинный
+одноразовый код, бот получает его вместе с /start.
+
 Сайт внутри Telegram (Mini App) входит по той же привязке, без пароля: /auth/telegram.
 """
 
@@ -24,7 +27,9 @@ from ..models import DayLog, PasswordCode, Segment, TelegramLinkCode, User
 from ..schemas import (
     BotLinkIn,
     BotLinkOut,
+    BotPersonOut,
     BotUserIn,
+    InviteOut,
     LinkCodeIn,
     LinkCodeOut,
     ReminderOut,
@@ -37,6 +42,7 @@ from ..services import today_for
 router = APIRouter(tags=["telegram"])
 
 BOT_TOKEN_TTL = timedelta(hours=1)
+INVITE_TTL = timedelta(hours=24)
 MINI_APP_TOKEN_TTL = timedelta(hours=12)  # при каждом открытии приложения выдаётся новый
 
 
@@ -69,6 +75,30 @@ def create_link_code(body: LinkCodeIn, user: CurrentUser, db: DB) -> LinkCodeOut
     db.add(TelegramLinkCode(code=code, user_id=user.id, expires_at=expires))
     db.commit()
     return LinkCodeOut(code=code, expires_at=expires)
+
+
+@router.post("/household/members/{member_id}/telegram-invite", response_model=InviteOut)
+def invite_member(member_id: int, user: CurrentUser, db: DB) -> InviteOut:
+    """Позвать человека играть через бота: личная ссылка вместо логина и пароля.
+
+    Кто откроет ссылку, тот и войдёт. Поэтому она одноразовая, а привязанный Telegram
+    ею не заменить. Кого звать, решает админ; о снимках его предупреждает бот.
+    """
+    if not user.is_admin:
+        raise Problem(status.HTTP_403_FORBIDDEN, "admin_only_invite")
+    member = db.get(User, member_id)
+    if member is None or member.household_id != user.household_id:
+        raise Problem(status.HTTP_404_NOT_FOUND, "user_not_found")
+    code = None
+    if member.telegram_id is not None:
+        member.bot_player = True
+    else:
+        code = secrets.token_urlsafe(24)
+        db.execute(delete(TelegramLinkCode).where(TelegramLinkCode.user_id == member.id))
+        expires = _utcnow() + INVITE_TTL
+        db.add(TelegramLinkCode(code=code, user_id=member.id, expires_at=expires, invited=True))
+    db.commit()
+    return InviteOut(code=code)
 
 
 @router.delete("/telegram/link", status_code=204)
@@ -124,12 +154,28 @@ def bot_link(body: BotLinkIn, db: DB) -> BotLinkOut:
         raise Problem(status.HTTP_409_CONFLICT, "telegram_taken")
     user = db.get(User, link.user_id)
     assert user is not None
+    if link.invited and user.telegram_id not in (None, body.telegram_id):
+        raise Problem(status.HTTP_409_CONFLICT, "telegram_already_linked")
     user.telegram_id = body.telegram_id
+    # позвали играть, а не вести учёт времени: про пустой день такому человеку не пишем
+    user.time_reminders = not link.invited
+    if link.invited:
+        user.bot_player = True
     db.execute(delete(PasswordCode).where(PasswordCode.user_id == user.id))
+    invited = link.invited
     db.delete(link)
     db.commit()
     TELEGRAM_LINKED.inc()
-    return BotLinkOut(user_id=user.id, name=user.name, language=user.language)
+    return BotLinkOut(user_id=user.id, name=user.name, language=user.language, invited=invited)
+
+
+@bot.get("/people", response_model=list[BotPersonOut])
+def people(db: DB) -> list[BotPersonOut]:
+    """Кому бот может написать: у «Челленджей» есть только номер человека, без Telegram."""
+    users = db.scalars(select(User).where(User.telegram_id.is_not(None)))
+    return [
+        BotPersonOut(user_id=u.id, telegram_id=u.telegram_id, language=u.language) for u in users
+    ]
 
 
 @bot.post("/token", response_model=TokenOut)
@@ -146,7 +192,7 @@ def bot_token(body: BotUserIn, db: DB) -> TokenOut:
 def reminders(db: DB, hour: int = 21) -> list[ReminderOut]:
     """Кому напомнить сейчас: у кого по местному времени идёт час `hour` и за день ничего нет."""
     out: list[ReminderOut] = []
-    users = db.scalars(select(User).where(User.telegram_id.is_not(None)))
+    users = db.scalars(select(User).where(User.telegram_id.is_not(None), User.time_reminders))
     for user in users:
         if local_hour(user) != hour:
             continue
