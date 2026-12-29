@@ -197,7 +197,9 @@ export const it: Dict = {
   profile: {
     label: (who) => `${who}: figura dentro la ruota dei ruoli`,
     skills: "Abilità",
-    best: "Il gradino migliore di ogni test. Vivide: verificate. Tenui: per ora solo a parole.",
+    best: "Il risultato migliore di ogni esercizio. Vivide: verificate. Tenui: per ora solo a parole. La percentuale: quante persone fanno così o di più.",
+    showAll: (n) => `Mostra tutte: ${n}`,
+    showLess: "Mostra meno",
     noSkills: "Ancora nessuna abilità. Arrivano dai test.",
     noSkillsOther: "Ancora nessuna abilità.",
     toTests: "Vai ai test",
@@ -206,7 +208,7 @@ export const it: Dict = {
     figure: "Figura",
     figures: { shadow: "Ombra nella foschia", samurai: "Giovane samurai" },
     share: "Mostra le mie abilità alla famiglia",
-    shareHint: "Si vedono solo i gradini migliori, non le risposte. Il reddito non compare mai nel profilo.",
+    shareHint: "Si vede il risultato migliore di ogni esercizio, non le altre risposte. Il reddito non compare mai nel profilo.",
     noTime: "Nessun tempo registrato in questo periodo",
   },
   kids: {

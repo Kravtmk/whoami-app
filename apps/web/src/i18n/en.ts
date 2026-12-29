@@ -200,7 +200,9 @@ export const en = {
   profile: {
     label: (who: string) => `${who}: figure inside the wheel of roles`,
     skills: "Skills",
-    best: "The best step from each test. Bright: proven. Pale: not proven yet.",
+    best: "The best result in every exercise. Bright: proven. Pale: not proven yet. The percentage: how many people can do this much or more.",
+    showAll: (n: number) => `Show all: ${n}`,
+    showLess: "Show less",
     noSkills: "No skills yet. They come from the tests.",
     noSkillsOther: "No skills yet.",
     toTests: "Go to tests",
@@ -209,7 +211,7 @@ export const en = {
     figure: "Figure",
     figures: { shadow: "Shadow in the haze", samurai: "Young samurai" },
     share: "Show my skills to the family",
-    shareHint: "They see only the best steps, not your answers. Income never appears in the profile.",
+    shareHint: "They see the best result in every exercise, but not your other answers. Income never appears in the profile.",
     noTime: "Nothing logged in this period",
   },
   kids: {

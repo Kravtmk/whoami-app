@@ -335,10 +335,14 @@ class ProfilePatch(BaseModel):
 
 
 class ProfileSkill(BaseModel):
+    item_id: str
     test_id: str
     test_title: str
     category: RoleCategory
     title: str
+    group: str = Field(
+        description="подгруппа, например «Другие языки»; пусто, если она уже в title"
+    )
     share: float | None
     source: SourceOut | None = Field(description="null — оценка, а не данные")
     status: SkillStatus

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { byGroup, fmtShare, groupSummary, resultLines } from "./skills";
+import { byGroup, byTest, fmtShare, groupSummary, resultLines } from "./skills";
 import { DICTS } from "./i18n";
-import type { SkillItem, SkillStatus, SkillTest } from "./types";
+import type { ProfileSkill, SkillItem, SkillStatus, SkillTest } from "./types";
 
 const { ru, en } = DICTS;
 
@@ -84,5 +84,15 @@ describe("resultLines", () => {
   it("counts a checklist only by answered items", () => {
     const t = test("checklist", [item("a", 50, "claimed"), item("b", 50, "no"), item("c", 50, null)], null, null);
     expect(resultLines(ru, t)[0].text).toBe("1 из 2 отвеченных");
+  });
+});
+
+describe("byTest", () => {
+  it("groups by test and keeps the server's order", () => {
+    const skill = (test_id: string, item_id: string): ProfileSkill => ({
+      item_id, test_id, test_title: test_id, group: "", category: "body", title: item_id, share: 5, source: null, status: "proven",
+    });
+    const groups = byTest([skill("body", "b1"), skill("body", "b2"), skill("it", "i1")]);
+    expect(groups.map((g) => g.map((s) => s.item_id))).toEqual([["b1", "b2"], ["i1"]]);
   });
 });

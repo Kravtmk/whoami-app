@@ -3,10 +3,10 @@
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
-from ..catalog import TestKind
+from ..catalog import Item, SkillTest, TestKind
 from ..deps import DB, CurrentUser, ViewedUser
-from ..models import DayLog, Segment, SkillAnswer, User
-from ..schemas import ProfileOut, ProfilePatch, ProfileSkill
+from ..models import DayLog, Segment, SkillAnswer, SkillStatus, User
+from ..schemas import ProfileOut, ProfilePatch, ProfileSkill, SourceOut
 from ..skills import CATALOGS
 from .tests import answers_of, render
 
@@ -30,28 +30,67 @@ def _logged_days(db: DB, user_id: int) -> int:
     return db.scalar(query) or 0
 
 
+def _open_ladders(viewer: User) -> list[SkillTest]:
+    return [
+        t
+        for t in CATALOGS[viewer.language]
+        if t.kind is TestKind.ladder and t.id not in PRIVATE_TESTS
+    ]
+
+
+def _skill(test: SkillTest, item: Item, status: SkillStatus) -> ProfileSkill:
+    return ProfileSkill(
+        item_id=item.id,
+        test_id=test.id,
+        test_title=test.title,
+        category=test.category,
+        title=f"{item.group}: {item.title}" if item.pick else item.title,
+        group="" if item.pick else item.group,
+        share=item.can,
+        source=SourceOut.model_validate(item.source) if item.source else None,
+        status=status,
+    )
+
+
+def _exercise(item: Item) -> tuple[str, str]:
+    """Что считать одним упражнением: группа на выбор, цепочка ступеней или сам пункт."""
+    if item.pick:
+        return "group", item.group
+    if item.chain:
+        return "chain", item.chain
+    return "item", item.id
+
+
 def best_skills(viewer: User, answers: dict[str, SkillAnswer]) -> list[ProfileSkill]:
-    """Одна лучшая ступень из каждой лестницы: проверенная, а если её нет — на словах."""
+    """Одна лучшая ступень из каждого теста: проверенная, а если её нет — на словах."""
     skills = []
-    for test in CATALOGS[viewer.language]:
-        if test.kind is not TestKind.ladder or test.id in PRIVATE_TESTS:
-            continue
+    for test in _open_ladders(viewer):
         result = render(test, answers)
         best_id = result.best_proven or result.best_claimed
-        best = next((i for i in result.items if i.id == best_id), None)
-        if best is None or best.status is None:
-            continue
-        skills.append(
-            ProfileSkill(
-                test_id=test.id,
-                test_title=test.title,
-                category=test.category,
-                title=f"{best.group}: {best.title}" if best.pick else best.title,
-                share=best.reach if best.pick else best.share,
-                source=best.source,
-                status=best.status,
-            )
-        )
+        best = next((i for i in test.items if i.id == best_id), None)
+        if best:
+            skills.append(_skill(test, best, answers[best.id].status))
+    return skills
+
+
+def main_skills(viewer: User, answers: dict[str, SkillAnswer]) -> list[ProfileSkill]:
+    """Лучший результат в каждом упражнении. В тесте сначала проверенные, самые редкие сверху."""
+
+    def rank(item: Item) -> tuple[bool, float]:
+        return answers[item.id].status is not SkillStatus.proven, item.can or 0
+
+    skills = []
+    for test in _open_ladders(viewer):
+        best: dict[tuple[str, str], Item] = {}
+        for item in test.items:
+            answer = answers.get(item.id)
+            # без доли — это «ни разу»: не навык
+            if answer is None or answer.status is SkillStatus.no or item.can is None:
+                continue
+            old = best.get(_exercise(item))
+            if old is None or rank(item) < rank(old):
+                best[_exercise(item)] = item
+        skills += [_skill(test, i, answers[i.id].status) for i in sorted(best.values(), key=rank)]
     return skills
 
 
@@ -68,7 +107,7 @@ def _profile(db: DB, viewer: User, user: User) -> ProfileOut:
             if test.id not in PRIVATE_TESTS
         )
         clarity = (days + min(started / CLEAR_TESTS, 1)) / 2
-        skills = best_skills(viewer, answers)
+        skills = main_skills(viewer, answers)
     if user.kids_view:
         clarity = days  # тестов в детском виде нет, без них дымка застряла бы на половине
     return ProfileOut(

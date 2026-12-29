@@ -143,8 +143,11 @@ export type Figure = "shadow" | "samurai";
 export const FIGURES: Figure[] = ["shadow", "samurai"];
 
 export interface ProfileSkill extends Pick<SkillItem, "title" | "share" | "source"> {
+  item_id: string;
   test_id: string;
   test_title: string;
+  /** подгруппа; пусто, если она уже в title */
+  group: string;
   category: RoleCategory;
   status: SkillStatus;
 }

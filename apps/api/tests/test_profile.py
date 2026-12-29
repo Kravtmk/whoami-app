@@ -45,18 +45,37 @@ def test_pick_figure_keeps_the_rest(client, papa):
     assert client.patch("/profile", json={"figure": "ninja"}, headers=papa).status_code == 422
 
 
-def test_one_best_step_per_ladder(client, papa):
+def test_best_result_of_every_exercise(client, papa):
     answer(client, papa, "body", "body-pushup-30", "proven")
+    answer(client, papa, "body", "body-pullup-5", "proven")
+    answer(client, papa, "body", "body-squat-0", "claimed")  # «ни разу» — не навык
     answer(client, papa, "body", "body-bench-150", "claimed")
+    answer(client, papa, "body", "body-plank-60", "proven")  # тянет за собой 15 и 30 сек.
+    answer(client, papa, "body", "body-plank-120", "claimed")  # проверенное важнее слов
     answer(client, papa, "it", "it-linux", "claimed")
     answer(
         client, papa, "hands", client.get("/tests", headers=papa).json()[2]["items"][0]["id"], "no"
     )
     answer(client, papa, "father", "father-read", "claimed")  # у списка привычек нет ступеней
     skills = profile(client, papa)["skills"]
-    assert [(s["test_id"], s["status"]) for s in skills] == [("body", "proven"), ("it", "claimed")]
+    # сначала проверенные, самые редкие сверху
+    assert [(s["item_id"], s["status"]) for s in skills] == [
+        ("body-pullup-5", "proven"),
+        ("body-pushup-30", "proven"),
+        ("body-plank-60", "proven"),
+        ("body-bench-150", "claimed"),
+        ("it-linux", "claimed"),
+    ]
     # группа названа вместе с упражнением, доля — «столько или больше»
-    assert (skills[0]["title"], skills[0]["share"]) == ("Отжимания от пола: 31–50 раз", 25)
+    assert (skills[1]["title"], skills[1]["share"]) == ("Отжимания от пола: 31–50 раз", 25)
+
+
+def test_separate_skills_do_not_hide_each_other(client, papa):
+    answer(client, papa, "languages", "lang-it", "proven")
+    answer(client, papa, "languages", "lang-uk", "proven")
+    skills = profile(client, papa)["skills"]
+    assert [s["title"] for s in skills] == ["Украинский", "Итальянский"]
+    assert {s["group"] for s in skills} == {"Другие языки: поддержу разговор"}
 
 
 def test_family_sees_skills_only_when_opened(client, papa, lili):

@@ -405,10 +405,15 @@ select.category { max-width: 100%; text-overflow: ellipsis; }
 .puff.back { animation-direction: alternate-reverse; animation-duration: 21s; }
 @keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
 .skill-mark { width: 5px; align-self: stretch; border-radius: 3px; flex: none; }
+.test-skills { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.test-skills h4 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.test-skills ul { list-style: none; margin: 0; padding: 0; }
+.test-skills li { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; font-size: 0.95rem; }
+.test-skills li .hint { margin: 0; }
+.test-skills .link { padding: 6px 0; }
 .skill { font-weight: 600; }
 .skill .hint { font-weight: 400; }
 .skill.pale { font-weight: 400; }
-.skill.pale .skill-mark { opacity: 0.35; }
 .skill.pale > .grow, .skill.pale .share { color: var(--muted); }
 .figures { display: flex; gap: 12px; }
 .figure-pick {
