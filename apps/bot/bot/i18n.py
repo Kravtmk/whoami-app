@@ -5,6 +5,8 @@
 
 from dataclasses import dataclass
 
+from .i18n_game import GAME, GameTexts
+
 DEFAULT_LANGUAGE = "en"
 
 
@@ -115,9 +117,11 @@ class Texts:
     btn_test_list: str
 
     commands: dict[str, str]
+    game: GameTexts
 
 
 EN = Texts(
+    game=GAME["en"],
     language_name="English",
     btn_log="Log time",
     btn_today="Today",
@@ -268,6 +272,7 @@ EN = Texts(
 )
 
 RU = Texts(
+    game=GAME["ru"],
     language_name="Русский",
     btn_log="Внести время",
     btn_today="Сегодня",
@@ -420,6 +425,7 @@ RU = Texts(
 )
 
 IT = Texts(
+    game=GAME["it"],
     language_name="Italiano",
     btn_log="Registra tempo",
     btn_today="Oggi",

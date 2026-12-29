@@ -33,6 +33,8 @@ export interface Role {
   category: RoleCategory;
   status: RoleStatus;
   color: string | null;
+  /** null — эмодзи по категории; в копиях, сохранённых до 0.14, поля нет */
+  emoji?: string | null;
   sort: number;
   /** желаемая доля суток в %, видна только себе */
   ideal: number | null;
@@ -73,6 +75,7 @@ export interface WheelRole {
   name: string;
   category: RoleCategory;
   color: string | null;
+  emoji?: string | null;
   minutes: number;
   /** доля от 24 часов учтённых дней */
   share: number;
@@ -143,8 +146,11 @@ export type Figure = "shadow" | "samurai";
 export const FIGURES: Figure[] = ["shadow", "samurai"];
 
 export interface ProfileSkill extends Pick<SkillItem, "title" | "share" | "source"> {
+  item_id: string;
   test_id: string;
   test_title: string;
+  /** подгруппа; пусто, если она уже в title */
+  group: string;
   category: RoleCategory;
   status: SkillStatus;
 }
@@ -215,6 +221,18 @@ export const CATEGORY_COLOR: Record<RoleCategory, string> = {
   home: "var(--c3)",
   other: "var(--c6)",
 };
+
+/** Эмодзи роли, пока человек не выбрал своё. */
+export const CATEGORY_EMOJI: Record<RoleCategory, string> = {
+  work: "💼", growth: "📚", life: "🏡", body: "🏋️", sleep: "😴", leisure: "🎮", home: "🧹", other: "⭐",
+};
+
+/** Из чего выбирают на странице «Роли». */
+export const ROLE_EMOJI = [
+  "😴", "🧹", "🍳", "🛒", "🔧", "🏡", "❤️", "👨‍👩‍👧‍👦", "🧸", "👶", "👵", "🤝", "🎉", "🐶", "🐱",
+  "💼", "💻", "🤖", "🎬", "📷", "🎨", "✍️", "💰", "📈", "📚", "🎓", "🏫", "🌍", "🧠", "🙏",
+  "🏋️", "🏃", "🚴", "⚽", "🥊", "🧘", "🏊", "🚶", "🩺", "🎮", "🎧", "🎸", "📺", "✈️", "🚗", "🎣", "🌱", "☕", "⭐",
+];
 
 // порядок ключей = порядок в списках и в колесе по категориям; названия в словарях i18n
 export const CATEGORIES = Object.keys(CATEGORY_COLOR) as RoleCategory[];

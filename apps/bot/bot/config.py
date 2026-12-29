@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     web_url: str = Field(default="http://localhost:8080", description="где взять код привязки")
     app_button: str = Field(default="Who Am I", description="подпись кнопки слева от поля ввода")
 
+    challenges_api_url: str = Field(default="", description="API «Челленджей»; пусто — без игры")
+    challenges_token: str = Field(default="", description="общий секрет с «Челленджами»")
+
     log_level: str = "INFO"
     health_port: int = Field(default=8081, description="порт /healthz, /readyz, /metrics")
     reminder_hour: int = Field(default=21, ge=0, le=23, description="час напоминания, местный")

@@ -22,6 +22,7 @@ from sqlalchemy import (
     Uuid,
     false,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -102,6 +103,10 @@ class User(Base):
     # Детский вид сайта: большие картинки и три вкладки. Включает админ семьи
     kids_view: Mapped[bool] = mapped_column(default=False, server_default=false())
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    # Админ позвал играть в «Челленджи» через бота. Детей не зовут: их снимки не для Telegram
+    bot_player: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Писать ли вечером, что за день ничего не внесено. Кого позвали только играть, тому нет
+    time_reminders: Mapped[bool] = mapped_column(default=True, server_default=true())
     # Растёт при смене пароля: токены с прежним числом перестают работать
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Когда поставлена аватарка; пусто — её нет. Само фото в UserAvatar
@@ -140,6 +145,8 @@ class Role(Base):
         _enum(RoleStatus, "role_status"), default=RoleStatus.on
     )
     color: Mapped[str | None] = mapped_column(String(7))
+    # пусто — веб берёт эмодзи по категории
+    emoji: Mapped[str | None] = mapped_column(String(16))
     sort: Mapped[int] = mapped_column(default=0)
     # Сколько % суток человек хотел бы отдавать роли. Видит только он сам, рядом с фактом
     ideal: Mapped[int | None] = mapped_column(Integer)
@@ -300,9 +307,11 @@ class TelegramLinkCode(Base):
 
     __tablename__ = "telegram_link_codes"
 
-    code: Mapped[str] = mapped_column(String(8), primary_key=True)
+    code: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # личная ссылка от админа, а не код, который человек взял сам
+    invited: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class PasswordCode(Base):

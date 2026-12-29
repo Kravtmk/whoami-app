@@ -14,7 +14,7 @@ export interface Snapshot {
   days: Record<string, DayCopy>;
 }
 
-export type RoleChange = Partial<Pick<Role, "name" | "status" | "category" | "ideal">>;
+export type RoleChange = Partial<Pick<Role, "name" | "status" | "category" | "emoji" | "ideal">>;
 
 /**
  * Одно изменение. Записи, которых сервер ещё не видел, носят временный отрицательный номер tempId;
@@ -176,7 +176,7 @@ export function wheelView(userId: number, period: Period, date: string, view: Sn
     .map((r) => {
       const m = minutes.get(r.id) ?? 0;
       return {
-        role_id: r.id, name: r.name, category: r.category, color: r.color, minutes: m,
+        role_id: r.id, name: r.name, category: r.category, color: r.color, emoji: r.emoji, minutes: m,
         share: of(m, full),
         share_of_tracked: of(m, tracked),
         share_of_period: of(m, days * DAY_MINUTES),

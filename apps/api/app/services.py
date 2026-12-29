@@ -150,6 +150,7 @@ def build_wheel(db: Session, user: User, period: Period, anchor: date) -> WheelO
                 name=role.name,
                 category=role.category,
                 color=role.color,
+                emoji=role.emoji,
                 minutes=minutes,
                 share=round(minutes / wheel_minutes, 4) if wheel_minutes else 0.0,
                 share_of_tracked=round(minutes / tracked, 4) if tracked else 0.0,

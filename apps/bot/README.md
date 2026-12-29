@@ -40,11 +40,23 @@ Telegram-бот «Кто Я»: внести день за 2 минуты. Ход
 Каждый час бот спрашивает у API, кому напомнить: у кого сейчас местные `REMINDER_HOUR` (по умолчанию 21)
 и за день ничего не внесено.
 
+## «Челленджи» в чате
+
+Тот, кого позвал админ семьи, может играть в игру недели прямо в чате, без приложения, логина и пароля. Включается, когда заданы
+`CHALLENGES_API_URL` и `CHALLENGES_TOKEN`; без них бот работает как раньше.
+
+1. Админ нажимает «Челленджи», потом «Позвать в Telegram» и пересылает личную ссылку. Она сработает один раз и живёт сутки.
+2. Человек сам выбирает занятие, дни и ставку, каждый день присылает фото или видео до 20 МБ (предел Telegram).
+3. Проверяет админ в приложении. Напоминания и результаты бот забирает из очереди «Челленджей» каждые 30 секунд.
+
+Снимки из чата идут через Telegram. Кого звать, решает админ, бот перед ссылкой ярко предупреждает.
+Правила: `bot/game.py`, экраны: `bot/game_handlers.py`, запросы: `bot/challenges.py`, тексты: `bot/i18n_game.py`.
+
 ## Контракт для инфраструктуры
 
 | Требование | Значение |
 | --- | --- |
-| Конфиг | `TELEGRAM_BOT_TOKEN`, `BOT_API_TOKEN` (секреты), `API_BASE_URL`, `WEB_URL`, `APP_BUTTON`, `REMINDER_HOUR`, `HEALTH_PORT`, `LOG_LEVEL` |
+| Конфиг | `TELEGRAM_BOT_TOKEN`, `BOT_API_TOKEN`, `CHALLENGES_TOKEN` (секреты), `CHALLENGES_API_URL`, `API_BASE_URL`, `WEB_URL`, `APP_BUTTON`, `REMINDER_HOUR`, `HEALTH_PORT`, `LOG_LEVEL` |
 | Пробы | `:8081/healthz` (процесс жив), `:8081/readyz` (polling запущен и API отвечает) |
 | Метрики | `:8081/metrics`: `whoami_bot_commands_total{command}`, `whoami_bot_api_errors_total{status}`, `whoami_bot_reminders_sent_total` |
 | Реплики | ровно 1 (long polling). Для 2+ нужен webhook |

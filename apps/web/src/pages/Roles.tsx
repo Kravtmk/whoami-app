@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ApiError } from "../api";
 import { useI18n } from "../i18n";
 import { data, useSync } from "../store";
-import { CATEGORIES, type Role, type RoleCategory, type RoleStatus } from "../types";
+import { CATEGORIES, CATEGORY_EMOJI, ROLE_EMOJI, type Role, type RoleCategory, type RoleStatus } from "../types";
 import { idealTotal } from "../sheet";
 import { errorText, useAsync } from "../useAsync";
 import { colorFor } from "../wheel";
@@ -38,7 +38,7 @@ export default function Roles() {
     }
   }
 
-  async function patch(r: Role, change: Partial<Pick<Role, "status" | "category" | "ideal">>) {
+  async function patch(r: Role, change: Partial<Pick<Role, "status" | "category" | "emoji" | "ideal">>) {
     setMsg("");
     try {
       const upd = await data.patchRole(r.id, change);
@@ -84,10 +84,24 @@ export default function Roles() {
         <p className="hint">
           {t.roles.idealAbout} {total > 100 ? t.roles.idealOver(String(total)) : total > 0 && t.roles.idealSum(String(total), String(100 - total))}
         </p>
+        <p className="hint">{t.roles.emojiAbout}</p>
         <ul className="list">
           {(roles ?? []).map((r, i) => (
             <li key={r.id} className={r.status === "off" ? "muted" : ""}>
               <span className="dot" style={{ background: colorFor(r.color, i) }} />
+              <select
+                className="emoji"
+                value={r.emoji ?? ""}
+                onChange={(e) => void patch(r, { emoji: e.target.value || null })}
+                aria-label={t.roles.emojiOf(r.name)}
+                title={t.roles.emojiOf(r.name)}
+              >
+                {/* пусто — по категории; выбранное через API тоже показываем */}
+                <option value="">{CATEGORY_EMOJI[r.category]}</option>
+                {[...new Set([...(r.emoji ? [r.emoji] : []), ...ROLE_EMOJI])].map((e) => (
+                  <option key={e} value={e}>{e}</option>
+                ))}
+              </select>
               <span className="grow">
                 {r.name}{" "}
                 <select

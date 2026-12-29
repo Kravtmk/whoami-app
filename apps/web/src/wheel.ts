@@ -1,7 +1,7 @@
 // Геометрия кольцевой диаграммы без библиотек.
 
 import type { Dict } from "./i18n";
-import { CATEGORIES, CATEGORY_COLOR, type RoleCategory, type Segment, type Wheel, type WheelRole } from "./types";
+import { CATEGORIES, CATEGORY_COLOR, CATEGORY_EMOJI, type RoleCategory, type Segment, type Wheel, type WheelRole } from "./types";
 
 // Цвета ролей берутся из темы: переменные --c1..--c8 в styles.css.
 export const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--c${i + 1})`);
@@ -60,6 +60,8 @@ export interface WheelItem {
   minutes: number;
   share: number;
   color: string;
+  /** пусто у «Остального» */
+  emoji: string;
   sleeping: boolean;
   /** для категорий: что в неё вошло */
   hint?: string;
@@ -72,6 +74,7 @@ export function byRoles(roles: WheelRole[]): WheelItem[] {
     minutes: r.minutes,
     share: r.share,
     color: colorFor(r.color, i),
+    emoji: r.emoji || CATEGORY_EMOJI[r.category],
     sleeping: r.sleeping,
   }));
 }
@@ -93,6 +96,7 @@ export function noRoleItems(t: Dict, w: Pick<Wheel, "no_role">): WheelItem[] {
         minutes: x.minutes,
         share: x.share,
         color: noRoleColor(cat),
+        emoji: CATEGORY_EMOJI[cat],
         sleeping: false,
       })),
   );
@@ -113,6 +117,7 @@ export function byCategories(t: Dict, { roles, no_role = [] }: Pick<Wheel, "role
         minutes,
         share: all.reduce((s, x) => s + x.share, 0),
         color: CATEGORY_COLOR[cat],
+        emoji: CATEGORY_EMOJI[cat],
         sleeping: minutes === 0,
         // «Сон» под «Сон» не повторяем
         hint: names === t.category[cat] ? undefined : names,
@@ -132,6 +137,7 @@ export function restItem(t: Dict, w: Wheel): WheelItem | null {
     minutes: w.rest_minutes,
     share: w.rest_share,
     color: "color-mix(in srgb, var(--muted) 35%, transparent)",
+    emoji: "",
     sleeping: false,
     hint: t.wheel.notLogged,
   };

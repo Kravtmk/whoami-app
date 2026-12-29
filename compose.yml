@@ -74,8 +74,13 @@ services:
       BOT_API_TOKEN: ${BOT_API_TOKEN:-}
       API_BASE_URL: http://api:8000
       WEB_URL: ${WEB_URL:-http://localhost:8080}
+      # игра в чате: адрес API «Челленджей» и тот же секрет, что у api; пусто = без игры
+      CHALLENGES_API_URL: ${CHALLENGES_API_URL:-}
+      CHALLENGES_TOKEN: ${CHALLENGES_TOKEN:-}
       REMINDER_HOUR: ${REMINDER_HOUR:-21}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       api:
         condition: service_healthy

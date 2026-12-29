@@ -25,7 +25,7 @@ from .routers import (
     wheel,
 )
 
-VERSION = "0.13.0"
+VERSION = "0.15.0"
 
 
 def create_app() -> FastAPI:

@@ -1,7 +1,7 @@
 // Тексты результатов тестов.
 
 import type { Dict } from "./i18n";
-import type { SkillItem, SkillTest } from "./types";
+import type { ProfileSkill, SkillItem, SkillTest } from "./types";
 
 export function fmtShare(t: Dict, share: number): string {
   // редкие навыки округляем до сотых: 0,15% и 0,01% различаются в разы
@@ -32,6 +32,13 @@ export function byGroup(items: SkillItem[]): { name: string; items: SkillItem[] 
     else groups.push({ name: i.group, items: [i] });
   }
   return groups;
+}
+
+/** Навыки профиля по тестам, в порядке сервера. */
+export function byTest(skills: ProfileSkill[]): ProfileSkill[][] {
+  const tests = new Map<string, ProfileSkill[]>();
+  for (const s of skills) tests.set(s.test_id, [...(tests.get(s.test_id) ?? []), s]);
+  return [...tests.values()];
 }
 
 /** Подпись подгруппы: выбранная группа или лучшая ступень. Ступени идут от лёгкого к трудному. */

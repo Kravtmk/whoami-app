@@ -7,11 +7,12 @@
 import datetime as dt
 import logging
 
-from telegram import MenuButtonWebApp, Update, WebAppInfo
+from telegram import MenuButtonCommands, Update
 from telegram.ext import Application, ContextTypes
 
-from . import handlers
+from . import game_handlers, handlers
 from .api import Api
+from .challenges import Challenges
 from .config import get_settings
 from .health import State, start_health_server
 from .i18n import DEFAULT_LANGUAGE, LANGUAGES
@@ -27,6 +28,11 @@ async def check_api(ctx: ContextTypes.DEFAULT_TYPE) -> None:
 async def on_start(app: Application) -> None:
     s = get_settings()
     app.bot_data["api"] = Api(s.api_base_url, s.bot_api_token, s.api_timeout)
+    if s.challenges_api_url:
+        app.bot_data["challenges"] = Challenges(
+            s.challenges_api_url, s.challenges_token, app.bot_data["api"], s.api_timeout
+        )
+        app.job_queue.run_repeating(game_handlers.deliver, interval=30, first=5, name="notices")
     State.api_ok = await app.bot_data["api"].healthy()
     State.polling = True
     # меню команд заменяет то, что осталось от прежних ботов на этом токене
@@ -37,12 +43,14 @@ async def on_start(app: Application) -> None:
             await app.bot.set_my_commands(list(t.commands.items()), language_code=language_code)
     except Exception:  # noqa: BLE001 — без меню бот всё равно работает
         log.warning("set_my_commands failed")
-    # кнопка слева от поля ввода открывает сайт прямо в Telegram; команды остаются по «/»
+    # Кнопка слева от поля ввода открывает сайт, но только тем, кто уже вошёл и пользуется им.
+    # Новый человек и игрок из чата вместо игры попали бы по ней на форму входа.
     if s.mini_app_url:
         try:
-            await app.bot.set_chat_menu_button(
-                menu_button=MenuButtonWebApp(s.app_button, WebAppInfo(s.mini_app_url))
-            )
+            await app.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
+            for p in await app.bot_data["api"].people():
+                me = await app.bot_data["api"].me(p["telegram_id"])
+                await handlers.set_app_button(app.bot, p["telegram_id"], me)
         except Exception:  # noqa: BLE001 — без кнопки бот всё равно работает
             log.warning("set_chat_menu_button failed")
     jq = app.job_queue
@@ -57,6 +65,8 @@ async def on_start(app: Application) -> None:
 async def on_stop(app: Application) -> None:
     State.polling = False
     await app.bot_data["api"].close()
+    if "challenges" in app.bot_data:
+        await app.bot_data["challenges"].close()
     log.info("bot stopped")
 
 
@@ -77,6 +87,9 @@ def main() -> None:
         .post_shutdown(on_stop)
         .build()
     )
+    if s.challenges_api_url:
+        handlers.add_game_button()
+        game_handlers.register(app)
     handlers.register(app)
     app.add_error_handler(on_error)
     # run_polling сам ловит SIGTERM и корректно останавливается

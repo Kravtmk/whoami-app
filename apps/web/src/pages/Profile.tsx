@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { api } from "../api";
 import FigureView from "../Figure";
-import { DAY_MINUTES, isoDate, percent } from "../format";
+import { DAY_MINUTES, isoDate } from "../format";
 import { useI18n } from "../i18n";
-import { itemShare } from "../skills";
-import { CATEGORY_COLOR, FIGURES, type Figure, type Period, type Profile as ProfileData, type User } from "../types";
+import RoleRing from "../RoleRing";
+import { byTest, itemShare } from "../skills";
+import { CATEGORY_COLOR, FIGURES, type Figure, type Period, type Profile as ProfileData, type ProfileSkill, type User } from "../types";
 import { errorText, useAsync } from "../useAsync";
-import { arcs, byRoles, noRoleItems, restItem } from "../wheel";
+import { byRoles, noRoleItems, restItem } from "../wheel";
 import AvatarEditor from "./AvatarEditor";
 import ClearCard from "./ClearCard";
 
@@ -48,10 +49,6 @@ export default function Profile({ person, userId, onPerson, onOpenTests }: Props
   const items = w ? [...byRoles(w.roles).filter((i) => !i.sleeping), ...noRoleItems(t, w)] : [];
   const rest = w && items.length ? restItem(t, w) : null;
   if (rest) items.push(rest);
-  const ring = arcs(
-    items.map((i) => ({ key: i.key, value: i.minutes, color: i.color })),
-    160, 160, 156, 134, (w?.counted_days ?? 0) * DAY_MINUTES,
-  );
 
   if (!p) return error ? <div className="error">{error}</div> : <div className="muted">{t.loading}</div>;
 
@@ -71,21 +68,14 @@ export default function Profile({ person, userId, onPerson, onOpenTests }: Props
 
       <div className="profile">
         <div className="card person">
-          <svg viewBox="0 0 320 320" role="img" aria-label={t.profile.label(p.name)}>
-            <circle cx="160" cy="160" r="145" fill="none" stroke="var(--line)" strokeWidth="22" />
-            {ring.map((a) => (
-              <path key={a.key} d={a.path} style={{ fill: a.color }} className="arc" />
-            ))}
+          <RoleRing
+            items={items}
+            full={(w?.counted_days ?? 0) * DAY_MINUTES}
+            label={t.profile.label(p.name)}
+            all={t.profile.all}
+          >
             <FigureView figure={p.figure} clarity={p.clarity} />
-          </svg>
-          <ul className="who-list">
-            {items.map((i) => (
-              <li key={i.key}>
-                <span className="dot" style={{ background: i.color }} />
-                {i.name} <b>{percent(i.share)}</b>
-              </li>
-            ))}
-          </ul>
+          </RoleRing>
           {w && items.length === 0 && <p className="muted small">{t.profile.noTime}</p>}
           {own && p.clarity < 1 && <p className="muted small">{t.profile.haze}</p>}
         </div>
@@ -151,21 +141,46 @@ function Skills({ profile, own, onOpenTests }: { profile: ProfileData; own: bool
     );
   return (
     <>
-      <ul className="list">
-        {profile.skills.map((s) => (
-          <li key={s.test_id} className={s.status === "proven" ? "skill" : "skill pale"}>
-            <span className="skill-mark" style={{ background: CATEGORY_COLOR[s.category] }} />
-            <span className="grow">
-              {s.title}
-              <span className="hint">
-                {s.test_title} · {s.status === "proven" ? t.tests.proven : t.tests.claimed}
-              </span>
-            </span>
-            <span className="share">{itemShare(t, s)}</span>
-          </li>
-        ))}
-      </ul>
+      {byTest(profile.skills).map((skills) => (
+        <TestSkills key={skills[0].test_id} skills={skills} />
+      ))}
       <p className="hint">{t.profile.best}</p>
     </>
+  );
+}
+
+/** Сколько результатов теста видно сразу. */
+const SHORT = 5;
+
+function TestSkills({ skills }: { skills: ProfileSkill[] }) {
+  const { t } = useI18n();
+  const [all, setAll] = useState(false);
+  const { test_title: title, category } = skills[0];
+  return (
+    <div className="test-skills">
+      <span className="skill-mark" style={{ background: CATEGORY_COLOR[category] }} />
+      <div className="grow">
+        <h4>{title}</h4>
+        <ul>
+          {(all ? skills : skills.slice(0, SHORT)).map((s) => {
+            const hint = [s.group, s.status === "proven" ? "" : t.tests.claimed].filter(Boolean).join(" · ");
+            return (
+              <li key={s.item_id} className={s.status === "proven" ? "skill" : "skill pale"}>
+                <span className="grow">
+                  {s.title}
+                  {hint && <span className="hint">{hint}</span>}
+                </span>
+                <span className="share">{itemShare(t, s)}</span>
+              </li>
+            );
+          })}
+        </ul>
+        {skills.length > SHORT && (
+          <button className="link small" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? t.profile.showLess : t.profile.showAll(skills.length)}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

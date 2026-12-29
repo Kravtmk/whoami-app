@@ -87,6 +87,7 @@ class _Ctx:
     def __init__(self):
         self.user_data = {}
         self.args = []
+        self.bot = None  # Telegram здесь не нужен: без https кнопки сайта нет
         self.application = type("A", (), {"bot_data": {"api": _FakeApi()}})()
 
 
@@ -294,10 +295,20 @@ async def test_menu_button_is_set_only_for_https(monkeypatch):
 
     from bot import main
 
-    monkeypatch.setattr(main, "Api", lambda *a: AsyncMock())
-    for url, calls in (("https://w.example", 1), ("http://localhost:8080", 0)):
+    people = {1: {"is_admin": True}, 2: {"bot_player": True}, 3: {"bot_player": False}}
+    api = AsyncMock()
+    api.people.return_value = [{"telegram_id": tg} for tg in people]
+    api.me.side_effect = people.get
+    monkeypatch.setattr(main, "Api", lambda *a: api)
+    for url, expected in (
+        # новым и тем, кто играет в чате, — команды; сайт только тем, кто им пользуется
+        ("https://w.example", {None: "commands", 1: "web_app", 2: "commands", 3: "web_app"}),
+        ("http://localhost:8080", {}),
+    ):
         settings = Settings(web_url=url, **SECRETS)
         monkeypatch.setattr(main, "get_settings", lambda s=settings: s)
+        monkeypatch.setattr(handlers, "get_settings", lambda s=settings: s)
         app = MagicMock(bot=AsyncMock(), bot_data={})
         await main.on_start(app)
-        assert app.bot.set_chat_menu_button.await_count == calls
+        got = [c.kwargs for c in app.bot.set_chat_menu_button.await_args_list]
+        assert {k.get("chat_id"): k["menu_button"].type for k in got} == expected
