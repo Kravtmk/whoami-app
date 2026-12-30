@@ -66,3 +66,46 @@ def test_only_with_the_secret_and_only_what_is_allowed(client, papa, put, monkey
     monkeypatch.setattr(get_settings(), "challenges_token", "")
     assert put(uuid4(), 60).status_code == 503
     assert day(client, papa)["segments"] == []
+
+
+def role(client, papa, name, category, **more):
+    body = {"name": name, "category": category} | more
+    r = client.post("/roles", headers=papa, json=body)
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+@pytest.mark.parametrize(
+    ("category", "name"),
+    [("body", "Спорт"), ("body", "Allenamento"), ("body", "Morning workout")]
+    + [("home", "Домашние Дела"), ("home", "Помощь по дому"), ("home", "Faccende di casa")],
+)
+def test_time_goes_to_the_fitting_role(client, papa, put, category, name):
+    role(client, papa, "Работа", "work")
+    fitting = role(client, papa, name, category)
+    key = uuid4()
+    for minutes in (60, 30):
+        put(key, minutes, category=category)
+        [seg] = day(client, papa)["segments"]
+        assert (seg["role_id"], seg["category"], seg["minutes"]) == (fitting, None, minutes)
+    put(key, 0, category=category)
+    assert day(client, papa)["segments"] == []
+
+
+def test_without_one_clear_role_time_stays_on_the_category(client, papa, put):
+    def written():
+        key = uuid4()
+        put(key, 15, category="body")
+        [seg] = day(client, papa)["segments"]
+        put(key, 0, category="body")
+        return seg["role_id"], seg["category"]
+
+    role(client, papa, "Танцы", "body")  # отжимания это не танцы
+    role(client, papa, "Спортивные новости", "leisure")  # чужая категория
+    assert written() == (None, "body")
+    sport = role(client, papa, "Спорт", "body")
+    assert written() == (sport, None)
+    second = role(client, papa, "Тренировка с детьми", "body")
+    assert written() == (None, "body")  # какая из двух, не гадаем
+    client.patch(f"/roles/{second}", headers=papa, json={"status": "off"})
+    assert written() == (sport, None)
