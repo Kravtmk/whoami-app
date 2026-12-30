@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../api";
+import { ROLE_EMOJI, roleEmojis } from "../emoji";
 import { useI18n } from "../i18n";
 import { data, useSync } from "../store";
-import { CATEGORIES, CATEGORY_EMOJI, ROLE_EMOJI, type Role, type RoleCategory, type RoleStatus } from "../types";
+import { CATEGORIES, type Role, type RoleCategory, type RoleStatus } from "../types";
 import { idealTotal } from "../sheet";
 import { errorText, useAsync } from "../useAsync";
 import { colorFor } from "../wheel";
@@ -71,6 +72,7 @@ export default function Roles() {
     } else if (value !== r.ideal) void patch(r, { ideal: value });
   }
 
+  const emojis = roleEmojis(roles ?? []);
   const total = idealTotal(roles ?? []);
 
   return (
@@ -96,10 +98,15 @@ export default function Roles() {
                 aria-label={t.roles.emojiOf(r.name)}
                 title={t.roles.emojiOf(r.name)}
               >
-                {/* пусто — по категории; выбранное через API тоже показываем */}
-                <option value="">{CATEGORY_EMOJI[r.category]}</option>
-                {[...new Set([...(r.emoji ? [r.emoji] : []), ...ROLE_EMOJI])].map((e) => (
-                  <option key={e} value={e}>{e}</option>
+                {/* пусто — подобранное само; своё и выбранное через API показываем первым */}
+                <option value="">{emojis.get(r.id) === r.emoji ? t.roles.emojiAuto : emojis.get(r.id)}</option>
+                {r.emoji && <option value={r.emoji}>{r.emoji}</option>}
+                {CATEGORIES.map((c) => (
+                  <optgroup key={c} label={t.category[c]}>
+                    {ROLE_EMOJI[c].filter((e) => e !== r.emoji).map((e) => (
+                      <option key={e} value={e}>{e}</option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <span className="grow">

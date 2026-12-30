@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import FigureView from "../Figure";
-import { DAY_MINUTES, isoDate } from "../format";
+import { DAY_MINUTES, isoDate, percent } from "../format";
 import { useI18n } from "../i18n";
 import RoleRing from "../RoleRing";
 import { byTest, itemShare } from "../skills";
@@ -72,10 +72,26 @@ export default function Profile({ person, userId, onPerson, onOpenTests }: Props
             items={items}
             full={(w?.counted_days ?? 0) * DAY_MINUTES}
             label={t.profile.label(p.name)}
-            all={t.profile.all}
           >
-            <FigureView figure={p.figure} clarity={p.clarity} />
+            <g transform="translate(160 160) scale(0.77) translate(-160 -160)">
+              <FigureView figure={p.figure} clarity={p.clarity} />
+            </g>
           </RoleRing>
+          {items.length > 0 && (
+            <details className="ring-more">
+              <summary>{t.profile.all(items.length)}</summary>
+              <ul>
+                {items.map((i) => (
+                  <li key={i.key}>
+                    <span className="dot" style={{ background: i.color }} />
+                    <span className="ring-emoji" aria-hidden="true">{i.emoji}</span>
+                    <span className="grow">{i.name}</span>
+                    <b>{percent(i.share)}</b>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {w && items.length === 0 && <p className="muted small">{t.profile.noTime}</p>}
           {own && p.clarity < 1 && <p className="muted small">{t.profile.haze}</p>}
         </div>

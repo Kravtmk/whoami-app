@@ -1,7 +1,8 @@
 // Геометрия кольцевой диаграммы без библиотек.
 
+import { CATEGORY_EMOJI, roleEmojis } from "./emoji";
 import type { Dict } from "./i18n";
-import { CATEGORIES, CATEGORY_COLOR, CATEGORY_EMOJI, type RoleCategory, type Segment, type Wheel, type WheelRole } from "./types";
+import { CATEGORIES, CATEGORY_COLOR, type RoleCategory, type Segment, type Wheel, type WheelRole } from "./types";
 
 // Цвета ролей берутся из темы: переменные --c1..--c8 в styles.css.
 export const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--c${i + 1})`);
@@ -68,13 +69,14 @@ export interface WheelItem {
 }
 
 export function byRoles(roles: WheelRole[]): WheelItem[] {
+  const emojis = roleEmojis(roles.map((r) => ({ ...r, id: r.role_id })));
   return roles.map((r, i) => ({
     key: `r${r.role_id}`,
     name: r.name,
     minutes: r.minutes,
     share: r.share,
     color: colorFor(r.color, i),
-    emoji: r.emoji || CATEGORY_EMOJI[r.category],
+    emoji: emojis.get(r.role_id)!,
     sleeping: r.sleeping,
   }));
 }

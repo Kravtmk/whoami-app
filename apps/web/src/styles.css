@@ -398,7 +398,9 @@ select.category { max-width: 100%; text-overflow: ellipsis; }
 .person svg { width: 100%; max-width: 340px; display: block; margin: 0 auto 12px; }
 .person .arc { stroke: var(--card); stroke-width: 1.5; }
 .person p, .profile .hint, .profile p { margin: 8px 0 0; }
-.person .role-ring { max-width: 420px; }
+.person .role-ring, .wheel .role-ring { max-width: 420px; }
+.role-ring .svg-big { font-size: 28px; }
+.role-ring .svg-small { font-size: 16px; }
 /* тёмные буквы на светлом секторе, белые на тёмном; где браузер не умеет считать, тёмные */
 .ring-text text { fill: #15141c; font-weight: 700; text-anchor: middle; }
 @supports (color: lch(from red l c h)) {

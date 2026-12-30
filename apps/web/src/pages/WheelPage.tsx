@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { DAY_MINUTES, fmtMinutes, isoDate, percent } from "../format";
 import { useI18n } from "../i18n";
+import RoleRing from "../RoleRing";
 import { data, useSync } from "../store";
 import type { Period } from "../types";
 import { useAsync } from "../useAsync";
-import { arcs, byCategories, byRoles, noRoleItems, restItem, type WheelItem } from "../wheel";
+import { byCategories, byRoles, noRoleItems, restItem, type WheelItem } from "../wheel";
 
 const PERIODS: Period[] = ["day", "week", "month", "year"];
 
@@ -34,10 +35,6 @@ export default function WheelPage({ userId, onOpenSheet }: { userId?: number; on
   if (w) items = view === "roles" ? [...byRoles(w.roles), ...noRoleItems(t, w)] : byCategories(t, w);
   const rest = w ? restItem(t, w) : null;
   if (rest) items.push(rest);
-  const rings = arcs(
-    items.map((it) => ({ key: it.key, value: it.minutes, color: it.color })),
-    100, 100, 90, 58, (w?.counted_days ?? 0) * DAY_MINUTES,
-  );
 
   return (
     <section className="stack">
@@ -72,18 +69,14 @@ export default function WheelPage({ userId, onOpenSheet }: { userId?: number; on
 
       {w && (
         <div className="card wheel">
-          <svg viewBox="0 0 200 200" role="img" aria-label={t.wheel.label}>
-            <circle cx="100" cy="100" r="74" fill="none" stroke="var(--line)" strokeWidth="32" />
-            {rings.map((a) => (
-              <path key={a.key} d={a.path} style={{ fill: a.color }} className="arc" />
-            ))}
-            <text x="100" y="96" textAnchor="middle" className="svg-big">
+          <RoleRing items={items} full={w.counted_days * DAY_MINUTES} label={t.wheel.label}>
+            <text x="160" y="160" textAnchor="middle" className="svg-big">
               {fmtMinutes(t, w.tracked_minutes)}
             </text>
-            <text x="100" y="116" textAnchor="middle" className="svg-small">
+            <text x="160" y="186" textAnchor="middle" className="svg-small">
               {w.start === w.end ? fmtDate(w.start) : `${fmtDate(w.start)} – ${fmtDate(w.end)}`}
             </text>
-          </svg>
+          </RoleRing>
 
           <ul className="list legend">
             {items.map((it) => (
