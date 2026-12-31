@@ -74,6 +74,11 @@ class Challenges:
     async def decline(self, tg: int, player: int, cid: int) -> None:
         await self._as(tg, "DELETE", f"/challenges/{cid}/players/{player}")
 
+    async def invite(self, tg: int, player: int, cid: int) -> bool:
+        """Позвать или напомнить. True — приглашение придёт человеку в Telegram."""
+        res = await self._as(tg, "POST", f"/challenges/{cid}/players/{player}/invite")
+        return bool(res and res["telegram"])
+
     async def submit(
         self, tg: int, task: int, day: str, kind: str, file: tuple[bytes, str] | None, at: str
     ) -> dict:

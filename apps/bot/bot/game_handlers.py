@@ -174,9 +174,12 @@ async def home_screen(update: Update, ctx: Ctx, t: Texts, me: dict) -> None:
             return
     items = today_items(g, mine)
     rows = today_rows(g, items)
-    if me["is_admin"]:
-        rows.append([key(g.btn_call, "w:call")])
     text = game.today_text(g, items, mine) if mine else g.no_game
+    if me["is_admin"]:
+        names = [p["name"] for p in waiting(mine)]
+        if names:  # чтобы приглашение без ответа не терялось
+            text += "\n\n" + g.waiting_answer.format(names=escape(", ".join(names)))
+        rows += call_rows(g, mine)
     await say(update, text, rows, new=invited)
 
 
@@ -190,7 +193,7 @@ async def show_week(update: Update, ctx: Ctx, t: Texts, me: dict) -> None:
         return
     rows: Rows = [[key(g.btn_today, "w:today")]] if mine else []
     if me["is_admin"]:
-        rows.append([key(g.btn_call, "w:call")])
+        rows += call_rows(g, mine)
     on = await client(ctx).notices_on(tg)
     rows.append([key(g.btn_notices_off, "w:off") if on else key(g.btn_notices_on, "w:on")])
     await say(update, "\n\n".join(game.week_text(g, x) for x in mine) or g.no_game, rows)
@@ -218,7 +221,7 @@ async def door_screen(update: Update, ctx: Ctx, t: Texts, me: dict, short: dict)
     if short["invited"]:
         rows.append([key(g.btn_decline, f"w:no:{cid}")])
     elif me["is_admin"]:
-        rows.append([key(g.btn_call, "w:call")])
+        rows += call_rows(g, [full])
     await say(update, f"{text}\n\n{g.rules}", rows)
 
 
@@ -650,46 +653,120 @@ async def switch_notices(update: Update, ctx: Ctx, t: Texts, me: dict) -> None:
     await say(update, t.game.notices_on if on else t.game.notices_off)
 
 
+def waiting(games: list[dict]) -> list[dict]:
+    """Кого позвали, но ответа ещё нет."""
+    return [p for x in games if x["today"] < game.DAYS for p in x["invited_players"]]
+
+
+def call_rows(g: GameTexts, games: list[dict]) -> Rows:
+    again = [
+        [key(g.btn_call_again.format(name=p["name"]), f"w:c:{p['id']}")] for p in waiting(games)
+    ]
+    return [*again, [key(g.btn_call, "w:call")]]
+
+
+async def game_to_call(ctx: Ctx, tg: int) -> dict | None:
+    """Игра, в которую сейчас можно позвать: своя, а если своей нет, любая открытая."""
+    mine, doors = await current(ctx, tg)
+    for x in mine:
+        if x["today"] < game.DAYS and (x["open"] or x["invited_players"]):
+            return x
+    open_ = next((x for x in doors if x["open"]), None)
+    return await client(ctx).game(tg, open_["id"]) if open_ else None
+
+
+def in_bot(m: dict) -> bool:
+    return m["telegram_linked"] and (m["bot_player"] or m["is_admin"])
+
+
+async def member(update: Update, ctx: Ctx) -> dict | None:
+    """Кого выбрали кнопкой. None — в семье такого уже нет."""
+    family = (await api(ctx).household(tg_id(update)))["members"]
+    return next((m for m in family if m["id"] == int(args(update)[0])), None)
+
+
 @screen("game_call")
 async def whom_to_call(update: Update, ctx: Ctx, t: Texts, me: dict) -> None:
-    g = t.game
-    family = (await api(ctx).household(tg_id(update)))["members"]
-    free = [
-        m
-        for m in family
-        if m["id"] != me["id"] and not (m["telegram_linked"] and (m["bot_player"] or m["is_admin"]))
-    ]
+    """Все, кто ещё не в игре: и те, кого в боте нет, и те, кто не ответил."""
+    g, tg = t.game, tg_id(update)
+    family = (await api(ctx).household(tg))["members"]
+    full = await game_to_call(ctx, tg)
+    playing = {p["id"] for p in full["players"]} if full else set()
+    asked = {p["id"] for p in waiting([full])} if full else set()
+    # кто играет в приложении, того в бот позвать всё ещё можно
+    free = [m for m in family if m["id"] != me["id"] and not (m["id"] in playing and in_bot(m))]
     if not free:
         await say(update, g.nobody_to_call)
         return
-    buttons = [key(m["name"], f"w:c:{m['id']}") for m in free]
-    await say(update, g.who_to_call, [buttons[i : i + 2] for i in range(0, len(buttons), 2)])
+    rows = [
+        [
+            key(
+                g.not_answered.format(name=m["name"]) if m["id"] in asked else m["name"],
+                f"w:c:{m['id']}",
+            )
+        ]
+        for m in free
+    ]
+    await say(update, g.who_to_call, rows)
 
 
 @screen("game_warning")
 async def warn_first(update: Update, ctx: Ctx, t: Texts, me: dict) -> None:
-    """Кого звать, решает админ. Наше дело — ярко предупредить, куда пойдут снимки."""
-    g, member_id = t.game, int(args(update)[0])
-    family = (await api(ctx).household(tg_id(update)))["members"]
-    name = escape(next((m["name"] for m in family if m["id"] == member_id), ""))
-    rows = [[key(g.btn_call_anyway, f"w:y:{member_id}")], [key(g.btn_back, "w:call")]]
-    await say(update, g.call_warning.format(name=name), rows)
+    """Кого звать, решает админ. Наше дело — ярко предупредить, куда пойдут снимки.
+
+    Кто уже в боте, про того предупреждали: ему приглашение уходит сразу.
+    """
+    g, m = t.game, await member(update, ctx)
+    if m is None:
+        await say(update, g.problem.format(error=g.problems["not_found"]))
+        return
+    if in_bot(m):
+        await call_again(update, ctx, t, m)
+        return
+    rows = [[key(g.btn_call_anyway, f"w:y:{m['id']}")], [key(g.btn_back, "w:call")]]
+    await say(update, g.call_warning.format(name=escape(m["name"])), rows)
+
+
+async def call_again(update: Update, ctx: Ctx, t: Texts, m: dict) -> None:
+    """Позвать того, кто уже в боте: сообщение ему и ещё одно, которое можно переслать."""
+    g, tg, name = t.game, tg_id(update), escape(m["name"])
+    full = await game_to_call(ctx, tg)
+    if full is None:
+        await say(update, g.no_game_to_call)
+        return
+    sent = await client(ctx).invite(tg, m["id"], full["id"])
+    if sent:
+        await say(update, f"{g.called.format(name=name)}\n{g.forward_again}")
+    else:
+        await say(update, g.forward_quiet.format(name=name))
+    await say(
+        update, g.invitation_again.format(name=name, link=start_link(ctx, g, "game")), new=True
+    )
+
+
+def start_link(ctx: Ctx, g: GameTexts, code: str) -> str:
+    return f'<a href="https://t.me/{ctx.bot.username}?start={code}">{g.invitation_link}</a>'
 
 
 @screen("game_invite")
 async def call(update: Update, ctx: Ctx, t: Texts, me: dict) -> None:
     """Личная ссылка отдельным сообщением: его остаётся только переслать."""
-    g, member_id = t.game, int(args(update)[0])
-    family = (await api(ctx).household(tg_id(update)))["members"]
-    name = escape(next((m["name"] for m in family if m["id"] == member_id), ""))
-    code = await api(ctx).invite(tg_id(update), member_id)
-    if code is None:
-        await say(update, g.already_in_bot.format(name=name, game=g.btn_game))
+    g, tg, m = t.game, tg_id(update), await member(update, ctx)
+    if m is None:
+        await say(update, g.problem.format(error=g.problems["not_found"]))
         return
+    code = await api(ctx).invite(tg, m["id"])
+    if code is None:  # Telegram привязан раньше, теперь ему открыта и игра
+        await call_again(update, ctx, t, m)
+        return
+    try:  # в игре он сразу виден среди тех, кто не ответил
+        if full := await game_to_call(ctx, tg):
+            await client(ctx).invite(tg, m["id"], full["id"])
+    except ApiError:  # уже играет в приложении или игра закрыта: ссылка всё равно нужна
+        log.info("not invited to a game")
+    name = escape(m["name"])
     await say(update, g.forward_this.format(name=name))
-    url = f"https://t.me/{ctx.bot.username}?start={code}"
-    link = f'<a href="{url}">{g.invitation_link}</a>'
-    await say(update, g.invitation.format(name=name, link=link), new=True)
+    await say(update, g.invitation.format(name=name, link=start_link(ctx, g, code)), new=True)
 
 
 # --- очередь сообщений ---

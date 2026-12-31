@@ -49,11 +49,10 @@ def test_coins(amount, text):
 
 def test_workout_is_the_same_as_on_the_site():
     draft = {"key": "workout", "own": "", "minutes": 60, "days": list(range(7))}
-    hard, light = game.tasks_of(G, draft)
-    assert (hard["days"], hard["by_steps"], hard["title"]) == ([0, 2, 4], True, "Тренировка, 1 час")
-    assert (light["days"], light["minutes"], light["title"]) == (
-        [1, 3, 5, 6], 30, "Растяжка, полчаса",
-    )  # fmt: skip
+    assert game.tasks_of(G, draft) == [  # одно и то же каждый день, без лёгких дней
+        {"title": "Тренировка, 1 час", "days": list(range(7)), "needs_proof": True,
+         "by_steps": True}
+    ]  # fmt: skip
     assert game.usual_stake(60, 7) == 7000
     assert game.usual_stake(15, 7) == 1750
 
@@ -112,6 +111,8 @@ class FakeChallenges:
         self.balance = 7000
         self.on = False
         self.queue = []
+        self.asked = []  # кого звали в игру
+        self.reaches = True  # включены ли у человека сообщения бота
         self.acked = []
 
     def forget(self, tg):
@@ -146,7 +147,7 @@ class FakeChallenges:
             players.append({"id": 2, "name": "Таня", "stake": self.mine["stake"]})
         return self.short() | {
             "players": players,
-            "invited_players": [],
+            "invited_players": [{"id": 2, "name": "Таня", "stake": 0}] if self.asked else [],
             "tasks": [{"player_id": 1, "title": "Бег", "training": None}],
             "mine": mine,
             "days": [
@@ -172,6 +173,10 @@ class FakeChallenges:
         assert player == 2
         self.mine = choice
         self.balance -= choice["stake"]
+
+    async def invite(self, tg, player, cid):
+        self.asked.append(player)
+        return self.reaches
 
     async def wallet(self, tg):
         return {"balance": self.balance, "savings": None}
@@ -448,7 +453,7 @@ async def test_admin_invites_anyone_after_a_warning():
     chat = Chat()
     chat.api.user = chat.api.members[0] | {"bot_player": False, "login": "p"}
     await chat.say("Игра")
-    await chat.press("Позвать в Telegram")
+    await chat.press("Позвать в игру")
     names = [b.text for row in chat.out[-1][1]["reply_markup"].inline_keyboard for b in row]
     assert names == ["Таня", "Соня"]
     assert "ВНИМАНИЕ" in await chat.press("Соня")
@@ -457,6 +462,33 @@ async def test_admin_invites_anyone_after_a_warning():
     await chat.press("Понимаю, позвать")
     assert "Перешли" in chat.out[-2][0]
     assert "https://t.me/who_bot?start=secret-code" in chat.last
+    assert chat.game.asked == [2]  # и в игре сразу видно, что ответа ещё нет
+
+
+async def test_admin_invites_again_with_one_tap():
+    chat = Chat()
+    chat.api.user = chat.api.members[0] | {"bot_player": False, "login": "p"}
+    chat.api.members[1] |= {"telegram_linked": True, "bot_player": True}
+    await chat.say("Челленджи")
+    await chat.press("Позвать в игру")
+    await chat.press("Таня")  # уже в боте: без предупреждения и новой ссылки
+    assert "Таня получит приглашение" in chat.out[-2][0]
+    assert "https://t.me/who_bot?start=game" in chat.last
+    await chat.say("Челленджи")
+    await chat.press("🔔 Позвать снова: Таня")
+    assert chat.game.asked == [2, 2]
+    await chat.say("Челленджи")
+    await chat.press("Позвать в игру")
+    chat.game.reaches = False
+    await chat.press("Таня, ещё без ответа")
+    assert "сообщения от бота выключены" in chat.out[-2][0]
+
+
+async def test_reminder_link_opens_the_game():
+    chat = Chat()
+    await chat.start("game")
+    assert "Можно войти" in chat.last
+    assert chat.out[-1][1]["reply_markup"].inline_keyboard[0][0].text == "Выбрать занятие"
 
 
 async def test_minutes_still_work_after_the_game():
