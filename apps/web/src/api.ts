@@ -132,9 +132,10 @@ export const api = {
   day: (day: string, userId?: number) => request<Day>("GET", `/days/${day}${q({ user_id: userId })}`),
   days: (since: string) => request<Day[]>("GET", `/days${q({ since })}`),
   addSegment: (day: string, target: Target, minutes: number, client_id?: string) => {
-    const what = "roleId" in target ? { role_id: target.roleId } : { category: target.category, note: target.note };
-    return request<Day>("POST", `/days/${day}/segments`, { ...what, minutes, source: "web", client_id });
+    const what = "roleId" in target ? { role_id: target.roleId } : { category: target.category };
+    return request<Day>("POST", `/days/${day}/segments`, { ...what, note: target.note, minutes, source: "web", client_id });
   },
+  setNote: (day: string, id: number, note: string) => request<Day>("PATCH", `/days/${day}/segments/${id}`, { note }),
   deleteSegment: (day: string, id: number) => request<void>("DELETE", `/days/${day}/segments/${id}`),
   addHighlight: (day: string, text: string, client_id?: string) =>
     request<Highlight>("POST", `/days/${day}/highlights`, { text, client_id }),

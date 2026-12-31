@@ -13,7 +13,7 @@ from ..deps import DB, CurrentUser, ViewedUser
 from ..i18n import Problem
 from ..metrics import MINUTES_LOGGED, SEGMENTS_CREATED
 from ..models import DayLog, Highlight, RoleStatus, Segment, User
-from ..schemas import DayOut, HighlightIn, HighlightOut, SegmentIn, SegmentOut
+from ..schemas import DayOut, HighlightIn, HighlightOut, SegmentIn, SegmentOut, SegmentPatch
 from ..services import DAY_MINUTES, day_tracked_minutes, today_for
 from .roles import own_role
 
@@ -145,13 +145,29 @@ def add_segment(day: DayParam, body: SegmentIn, user: CurrentUser, db: DB) -> Da
     return day_out(user.id, d, log)
 
 
+def own_segment(db: DB, user_id: int, day: date, segment_id: int) -> Segment:
+    seg = db.get(Segment, segment_id)
+    if seg is None or seg.day_log.user_id != user_id or seg.day_log.day != day:
+        raise Problem(status.HTTP_404_NOT_FOUND, "segment_not_found")
+    return seg
+
+
+@router.patch("/{day}/segments/{segment_id}", response_model=DayOut)
+def patch_segment(
+    day: DayParam, segment_id: int, body: SegmentPatch, user: CurrentUser, db: DB
+) -> DayOut:
+    """Подписать запись потом: что именно делал. Время и роль так не меняются."""
+    d = parse_day(day, user)
+    seg = own_segment(db, user.id, d, segment_id)
+    seg.note = body.note
+    db.commit()
+    return day_out(user.id, d, find_log(db, user.id, d))
+
+
 @router.delete("/{day}/segments/{segment_id}", status_code=204)
 def delete_segment(day: DayParam, segment_id: int, user: CurrentUser, db: DB) -> Response:
     d = parse_day(day, user)
-    seg = db.get(Segment, segment_id)
-    if seg is None or seg.day_log.user_id != user.id or seg.day_log.day != d:
-        raise Problem(status.HTTP_404_NOT_FOUND, "segment_not_found")
-    db.delete(seg)
+    db.delete(own_segment(db, user.id, d, segment_id))
     db.commit()
     return Response(status_code=204)
 

@@ -8,6 +8,8 @@ function describe(t: Dict, op: Op): string {
   switch (op.kind) {
     case "segment.add":
       return `${day}${"roleId" in op ? op.roleName : t.category[op.category]}, ${fmtMinutes(t, op.minutes)}`;
+    case "segment.note":
+      return `${day}${t.sync.noteChange}`;
     case "highlight.add":
       return `${day}${op.text}`;
     case "role.add":

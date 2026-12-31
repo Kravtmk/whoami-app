@@ -64,6 +64,8 @@ export interface WheelItem {
   /** пусто у «Остального» */
   emoji: string;
   sleeping: boolean;
+  /** у ролей: по нему открывается история */
+  roleId?: number;
   /** для категорий: что в неё вошло */
   hint?: string;
 }
@@ -72,6 +74,7 @@ export function byRoles(roles: WheelRole[]): WheelItem[] {
   const emojis = roleEmojis(roles.map((r) => ({ ...r, id: r.role_id })));
   return roles.map((r, i) => ({
     key: `r${r.role_id}`,
+    roleId: r.role_id,
     name: r.name,
     minutes: r.minutes,
     share: r.share,

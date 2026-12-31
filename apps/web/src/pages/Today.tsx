@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
+import RoleHistory from "./RoleHistory";
 import { DAY_MINUTES, fmtMinutes, isoDate, MINUTE_PRESETS, parseMinutes } from "../format";
+import { cleanNote, recentTopics } from "../history";
 import { useI18n } from "../i18n";
+import { periodBounds } from "../offline";
 import { data, useSync } from "../store";
 import { CATEGORIES, type RoleCategory, type Segment } from "../types";
 import { errorText, useAsync } from "../useAsync";
@@ -27,9 +30,19 @@ export default function Today({ userId, readOnly, who }: Props) {
   const [hl, setHl] = useState("");
   const [msg, setMsg] = useState("");
 
+  // подпись к уже внесённой записи
+  const [editing, setEditing] = useState<{ id: number; note: string } | null>(null);
+  // роль, историю которой открыли
+  const [opened, setOpened] = useState<number | null>(null);
+
   // новую роль могли выбрать до отправки: после неё номер другой
   const roleId = typeof picked === "number" ? data.realId(picked) : null;
   const category = typeof picked === "string" ? picked : null;
+  const recent = useAsync(
+    () => (roleId === null ? Promise.resolve([]) : data.roleEntries(roleId, periodBounds("12weeks", isoDate(new Date()))[0])),
+    [roleId, changes, day.data],
+  );
+  const topics = recentTopics(recent.data ?? []);
   const active = (roles.data ?? []).filter((r) => r.status !== "off");
   const roleIndex = new Map((roles.data ?? []).map((r, i) => [r.id, i]));
   // роль «Сон» уже есть среди ролей, вторая кнопка с тем же словом только путает
@@ -44,14 +57,14 @@ export default function Today({ userId, readOnly, who }: Props) {
     s.role_id !== null ? roleColor(s.role_id) : s.category ? noRoleColor(s.category) : "var(--muted)";
 
   async function add(minutes: number) {
-    const target = roleId !== null ? { roleId } : category && { category, note: note.trim() || undefined };
+    const target = roleId !== null ? { roleId } : category && { category };
     if (!target) {
       setMsg(t.day.pickRole);
       return;
     }
     setMsg("");
     try {
-      day.setData(await data.addSegment(date, target, minutes));
+      day.setData(await data.addSegment(date, { ...target, note: cleanNote(note) || undefined }, minutes));
       setAmount("");
       setNote("");
     } catch (e) {
@@ -61,9 +74,22 @@ export default function Today({ userId, readOnly, who }: Props) {
 
   function submitAmount(e: FormEvent) {
     e.preventDefault();
+    if (!amount.trim()) return; // Enter в подписи: минуты ещё не выбраны
     const m = parseMinutes(amount);
     if (m === null) setMsg(t.day.badAmount);
     else void add(m);
+  }
+
+  async function saveNote(e: FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    try {
+      await data.setNote(date, editing.id, cleanNote(editing.note));
+      setEditing(null);
+      await day.reload();
+    } catch (err) {
+      setMsg(errorText(t, err));
+    }
   }
 
   async function removeSegment(id: number) {
@@ -95,6 +121,13 @@ export default function Today({ userId, readOnly, who }: Props) {
       setMsg(errorText(t, e));
     }
   }
+
+  if (opened !== null)
+    return <RoleHistory roleId={opened} date={date} back={t.day.mine} onBack={() => setOpened(null)} />;
+
+  const pickedCategory = category ?? active.find((r) => r.id === roleId)?.category;
+  const asleep = (s: Segment) =>
+    (s.category ?? roles.data?.find((r) => r.id === s.role_id)?.category) === "sleep";
 
   const d = day.data;
   const tracked = d?.tracked_minutes ?? 0;
@@ -159,8 +192,34 @@ export default function Today({ userId, readOnly, who }: Props) {
               ))}
             </div>
           </div>
-          {category && (
-            <input placeholder={t.day.note} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
+          {pickedCategory && (
+            <div className="stack-tight what">
+              <label htmlFor="what">
+                <span>
+                  <b>{t.day.what}</b> {t.day.whatOptional}
+                </span>
+              </label>
+              <input
+                id="what"
+                placeholder={t.day.whatExample[pickedCategory]}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={200}
+                autoComplete="off"
+              />
+              {topics.length > 0 && (
+                <>
+                  <div className="muted small">{t.day.recent}</div>
+                  <div className="chips">
+                    {topics.map((x) => (
+                      <button type="button" key={x} className="chip topic" onClick={() => setNote(`${x}, `)}>
+                        {x}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           )}
           <div className="chips">
             {MINUTE_PRESETS.map((m) => (
@@ -191,16 +250,49 @@ export default function Today({ userId, readOnly, who }: Props) {
             {d.segments.map((s) => (
               <li key={s.id}>
                 <span className="dot" style={{ background: segmentColor(s) }} />
-                <span className="grow">
-                  {segmentName(t, s)}
-                  {s.note && <span className="hint">{s.note}</span>}
-                </span>
+                {!readOnly && s.role_id !== null ? (
+                  <button
+                    className="grow open-role"
+                    onClick={() => setOpened(s.role_id)}
+                    aria-label={[segmentName(t, s), s.note, t.history.open(segmentName(t, s))].filter(Boolean).join(". ")}
+                  >
+                    {segmentName(t, s)} <span className="go">›</span>
+                    {s.note && <span className="hint">{s.note}</span>}
+                  </button>
+                ) : (
+                  <span className="grow">
+                    {segmentName(t, s)}
+                    {s.note && <span className="hint">{s.note}</span>}
+                  </span>
+                )}
+                {!readOnly && editing?.id !== s.id && (s.note || !asleep(s)) && (
+                  <button
+                    className="link small"
+                    onClick={() => setEditing({ id: s.id, note: s.note ?? "" })}
+                    aria-label={s.note ? t.day.editNote : undefined}
+                  >
+                    {s.note ? "✎" : t.day.askWhat}
+                  </button>
+                )}
                 <span>{fmtMinutes(t, s.minutes)}</span>
                 {s.source === "bot" && <span className="muted small">{t.day.viaBot}</span>}
                 {!readOnly && (
                   <button className="link" onClick={() => void removeSegment(s.id)} aria-label={t.remove}>
                     ✕
                   </button>
+                )}
+                {editing?.id === s.id && (
+                  <form className="row edit-note" onSubmit={(e) => void saveNote(e)}>
+                    <input
+                      autoFocus
+                      aria-label={t.day.what}
+                      placeholder={t.day.what}
+                      value={editing.note}
+                      onChange={(e) => setEditing({ id: s.id, note: e.target.value })}
+                      maxLength={200}
+                    />
+                    <button className="primary">{t.day.done}</button>
+                  </form>
                 )}
               </li>
             ))}

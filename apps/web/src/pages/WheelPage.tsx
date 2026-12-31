@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DAY_MINUTES, fmtMinutes, isoDate, percent } from "../format";
 import { useI18n } from "../i18n";
+import RoleHistory from "./RoleHistory";
 import RoleRing from "../RoleRing";
 import { data, useSync } from "../store";
 import type { Period } from "../types";
@@ -30,6 +31,11 @@ export default function WheelPage({ userId, onOpenSheet }: { userId?: number; on
     () => data.wheel(period, date, userId),
     [period, date, userId, userId === undefined ? rev : 0],
   );
+
+  // роль, историю которой открыли
+  const [opened, setOpened] = useState<number | null>(null);
+  if (opened !== null)
+    return <RoleHistory roleId={opened} date={date} back={t.tabs.wheel} onBack={() => setOpened(null)} />;
 
   let items: WheelItem[] = [];
   if (w) items = view === "roles" ? [...byRoles(w.roles), ...noRoleItems(t, w)] : byCategories(t, w);
@@ -82,10 +88,16 @@ export default function WheelPage({ userId, onOpenSheet }: { userId?: number; on
             {items.map((it) => (
               <li key={it.key} className={it.sleeping ? "muted" : ""}>
                 <span className="dot" style={{ background: it.sleeping ? "transparent" : it.color, borderColor: it.color }} />
-                <span className="grow">
-                  {it.name}
-                  {it.hint && <span className="hint">{it.hint}</span>}
-                </span>
+                {userId === undefined && it.roleId !== undefined ? (
+                  <button className="grow open-role" onClick={() => setOpened(it.roleId!)}>
+                    {it.name} <span className="go" aria-hidden="true">›</span>
+                  </button>
+                ) : (
+                  <span className="grow">
+                    {it.name}
+                    {it.hint && <span className="hint">{it.hint}</span>}
+                  </span>
+                )}
                 {it.sleeping ? (
                   <span className="small">{t.wheel.noTime}</span>
                 ) : (
