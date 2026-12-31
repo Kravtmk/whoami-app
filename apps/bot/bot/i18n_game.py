@@ -104,7 +104,13 @@ class GameTexts:
     forward_this: str
     invitation: str
     invitation_link: str
-    already_in_bot: str
+    btn_call_again: str
+    not_answered: str
+    no_game_to_call: str
+    called: str
+    forward_again: str
+    forward_quiet: str
+    invitation_again: str
 
     wallet: str
     wallet_in_game: str
@@ -142,7 +148,7 @@ EN = GameTexts(
         "walk": ("Walking",),
         "yoga": ("Yoga",),
         "dance": ("Dance",),
-        "workout": ("Workout", "Stretching"),
+        "workout": ("Workout",),
         "run": ("Running",),
         "bike": ("Cycling",),
         "swim": ("Swimming",),
@@ -241,13 +247,13 @@ EN = GameTexts(
     starts="<b>{title}</b>, starts {day}",
     member_days="{name}: {done} of {all} days done",
     waiting_answer="Not answered yet: {names}",
-    btn_call="Invite to Telegram",
+    btn_call="Invite to the game",
     btn_notices_on="Send reminders here",
     btn_notices_off="Stop messages",
     notices_on="Reminders and results will come here.",
     notices_off="No more messages about the game.",
     who_to_call="Whom do we invite?",
-    nobody_to_call="Everyone who can play here is already in the bot.",
+    nobody_to_call="The whole family is already in the game.",
     call_warning=(
         "⚠️⚠️⚠️ <b>WARNING</b> ⚠️⚠️⚠️\n\n"
         "Photos and videos of <b>{name}</b> will go <b>through Telegram’s servers</b>, "
@@ -264,7 +270,17 @@ EN = GameTexts(
         "The link is personal: it works once and lasts 24 hours."
     ),
     invitation_link="Join the game",
-    already_in_bot="{name} already uses this bot. Ask to press “{game}” in it.",
+    btn_call_again="🔔 Invite again: {name}",
+    not_answered="{name}, no answer yet",
+    no_game_to_call="There is no game to join right now. Start one in the Challenges app.",
+    called="Done: {name} is getting the invitation in the chat with this bot.",
+    forward_quiet="{name} has messages from this bot turned off. Forward the next message.",
+    forward_again="If it goes unnoticed, forward the next message.",
+    invitation_again=(
+        "<b>{name}, you are invited to the game of the week.</b>\n"
+        "Choose your activity in the chat with the bot.\n\n{link}\n\n"
+        "The chat opens: press <b>“Start”</b> below."
+    ),
     wallet="In your wallet: <b>{balance}</b>",
     wallet_in_game="Still in the game: {amount}",
     wallet_savings="In savings: {amount}",
@@ -312,7 +328,7 @@ RU = GameTexts(
         "walk": ("Прогулка",),
         "yoga": ("Йога",),
         "dance": ("Танец",),
-        "workout": ("Тренировка", "Растяжка"),
+        "workout": ("Тренировка",),
         "run": ("Бег",),
         "bike": ("Велосипед",),
         "swim": ("Плавание",),
@@ -413,13 +429,13 @@ RU = GameTexts(
     starts="<b>{title}</b>, старт {day}",
     member_days="{name}: сдано дней {done} из {all}",
     waiting_answer="Пока без ответа: {names}",
-    btn_call="Позвать в Telegram",
+    btn_call="Позвать в игру",
     btn_notices_on="Присылать сюда напоминания",
     btn_notices_off="Не присылать сообщения",
     notices_on="Напоминания и результаты будут приходить сюда.",
     notices_off="Больше не пишу об игре.",
     who_to_call="Кого зовём?",
-    nobody_to_call="Все, кто может играть здесь, уже в боте.",
+    nobody_to_call="Вся семья уже в игре.",
     call_warning=(
         "⚠️⚠️⚠️ <b>ВНИМАНИЕ</b> ⚠️⚠️⚠️\n\n"
         "Фото и видео, которые пришлёт <b>{name}</b>, пойдут <b>через серверы Telegram</b>, "
@@ -438,7 +454,17 @@ RU = GameTexts(
         "Ссылка личная: сработает один раз и живёт сутки."
     ),
     invitation_link="Войти в игру",
-    already_in_bot="{name} уже в боте. Пусть нажмёт там «{game}».",
+    btn_call_again="🔔 Позвать снова: {name}",
+    not_answered="{name}, ещё без ответа",
+    no_game_to_call="Сейчас нет игры, в которую можно войти. Начни её в приложении «Челленджи».",
+    called="Готово: {name} получит приглашение в чате с этим ботом.",
+    forward_quiet="{name}: сообщения от бота выключены. Перешли следующее сообщение.",
+    forward_again="Если его не заметят, перешли следующее сообщение.",
+    invitation_again=(
+        "<b>{name}, тебя зовут в игру недели.</b>\n"
+        "Выбери своё занятие в чате с ботом.\n\n{link}\n\n"
+        "Откроется чат: нажми внизу <b>«Старт»</b> или «Запустить»."
+    ),
     wallet="В кошельке: <b>{balance}</b>",
     wallet_in_game="Ещё в игре: {amount}",
     wallet_savings="В копилке: {amount}",
@@ -486,7 +512,7 @@ IT = GameTexts(
         "walk": ("Passeggiata",),
         "yoga": ("Yoga",),
         "dance": ("Danza",),
-        "workout": ("Allenamento", "Stretching"),
+        "workout": ("Allenamento",),
         "run": ("Corsa",),
         "bike": ("Bicicletta",),
         "swim": ("Nuoto",),
@@ -593,13 +619,13 @@ IT = GameTexts(
     starts="<b>{title}</b>, inizio {day}",
     member_days="{name}: giorni fatti {done} su {all}",
     waiting_answer="Ancora senza risposta: {names}",
-    btn_call="Invita su Telegram",
+    btn_call="Invita al gioco",
     btn_notices_on="Manda qui i promemoria",
     btn_notices_off="Non mandare messaggi",
     notices_on="Promemoria e risultati arriveranno qui.",
     notices_off="Non scriverò più del gioco.",
     who_to_call="Chi invitiamo?",
-    nobody_to_call="Chi può giocare qui è già nel bot.",
+    nobody_to_call="Tutta la famiglia è già nel gioco.",
     call_warning=(
         "⚠️⚠️⚠️ <b>ATTENZIONE</b> ⚠️⚠️⚠️\n\n"
         "Le foto e i video di <b>{name}</b> passeranno <b>dai server di Telegram</b>, "
@@ -618,7 +644,17 @@ IT = GameTexts(
         "Il link è personale: funziona una volta e dura 24 ore."
     ),
     invitation_link="Entra nel gioco",
-    already_in_bot="{name} usa già questo bot. Basta premere «{game}».",
+    btn_call_again="🔔 Invita di nuovo: {name}",
+    not_answered="{name}, ancora senza risposta",
+    no_game_to_call="Ora non c’è un gioco in cui entrare. Inizialo nell’app Sfide.",
+    called="Fatto: {name} riceverà l’invito nella chat con questo bot.",
+    forward_quiet="{name} ha disattivato i messaggi del bot. Inoltra il prossimo messaggio.",
+    forward_again="Se passa inosservato, inoltra il prossimo messaggio.",
+    invitation_again=(
+        "<b>{name}, ti invitano al gioco della settimana.</b>\n"
+        "Scegli la tua attività nella chat con il bot.\n\n{link}\n\n"
+        "Si apre la chat: premi <b>«Avvia»</b> in basso."
+    ),
     wallet="Nel portafoglio: <b>{balance}</b>",
     wallet_in_game="Ancora in gioco: {amount}",
     wallet_savings="Nel salvadanaio: {amount}",

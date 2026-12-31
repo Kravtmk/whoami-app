@@ -105,17 +105,6 @@ def usual_stake(minutes: int, days: int) -> int:
     return minutes * 10 * COIN * days // 60
 
 
-def _hard_days(days: list[int]) -> list[int]:
-    """Тяжёлый день через лёгкий, как на сайте."""
-    if len(days) == DAYS:
-        return [0, 2, 4]
-    hard: list[int] = []
-    for d in days:
-        if not hard or hard[-1] != d - 1:
-            hard.append(d)
-    return hard
-
-
 def activity(g: GameTexts, draft: dict) -> str:
     name = draft["own"] if draft["key"] == "own" else g.plans[draft["key"]][0]
     timed = draft["key"] == "own" or PLANS[draft["key"]][1]
@@ -124,18 +113,10 @@ def activity(g: GameTexts, draft: dict) -> str:
 
 def tasks_of(g: GameTexts, draft: dict) -> list[dict]:
     """Дела на неделю из выбора, в том же виде, в каком их шлёт сайт."""
-    key, days, minutes = draft["key"], sorted(draft["days"]), draft["minutes"]
+    key, days = draft["key"], sorted(draft["days"])
     title = activity(g, draft)
-    if key != "workout":
-        return [{"title": title, "days": days, "needs_proof": key == "own" or PLANS[key][2]}]
-    hard = _hard_days(days)
-    light = [d for d in days if d not in hard]
-    out = [{"title": title, "days": hard, "needs_proof": True, "by_steps": True}]
-    if light:
-        short = 30 if minutes == 60 else 15
-        name = f"{g.plans[key][1]}, {g.lengths[short]}"
-        out.append({"title": name, "days": light, "needs_proof": True, "minutes": short})
-    return out
+    task = {"title": title, "days": days, "needs_proof": key == "own" or PLANS[key][2]}
+    return [task | {"by_steps": True} if key == "workout" else task]
 
 
 def days_ahead(game: dict) -> list[int]:

@@ -143,7 +143,8 @@ def tg_id(update: Update) -> int:
 
 @command("start")
 async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t: Texts) -> None:
-    if ctx.args and await enter_by_link(update, ctx, t, ctx.args[0]):
+    # t.me/бот?start=game — напоминание тому, кто уже в боте: кода в нём нет
+    if ctx.args and ctx.args[0] != "game" and await enter_by_link(update, ctx, t, ctx.args[0]):
         return
     me = await api(ctx).me(tg_id(update))
     await set_app_button(ctx.bot, tg_id(update), me)
