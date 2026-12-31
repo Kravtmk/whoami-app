@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, dayView, dropUnsent, periodBounds, replaceId, wheelView, type Op, type Snapshot } from "./offline";
+import { applyOps, dayView, dropUnsent, noteUnsent, periodBounds, replaceId, wheelView, type Op, type Snapshot } from "./offline";
 import type { Role, Segment } from "./types";
 
 const role = (id: number, name: string, extra: Partial<Role> = {}): Role => ({
@@ -114,5 +114,29 @@ describe("wheel", () => {
 
   it("does not guess about days older than the copy", () => {
     expect(wheelView(1, "year", "2024-05-01", base)).toBeNull();
+  });
+});
+
+describe("a note on an entry", () => {
+  const day = "2026-12-21";
+  const add: Op = { id: "a", kind: "segment.add", tempId: -6, day, roleId: 2, roleName: "Dad", minutes: 30, note: "Lego" };
+
+  it("is shown before the server has seen it", () => {
+    const view = applyOps(base, [
+      add,
+      { id: "b", kind: "segment.note", day, segmentId: 11, note: "Zoo" },
+      { id: "c", kind: "segment.note", day, segmentId: -6, note: "" },
+    ]);
+    expect(view.days[day].segments.map((s) => s.note)).toEqual([null, "Zoo", null]);
+  });
+
+  it("goes into the entry itself while that is unsent", () => {
+    expect(noteUnsent([add], -6, "Chess")).toEqual([{ ...add, note: "Chess" }]);
+    expect(noteUnsent([{ ...add, sent: true }], -6, "Chess")).toBeNull();
+    expect(replaceId([{ id: "b", kind: "segment.note", day, segmentId: -6, note: "x" }], -6, 9)[0]).toMatchObject({ segmentId: 9 });
+  });
+
+  it("knows the last 12 weeks like the server", () => {
+    expect(periodBounds("12weeks", "2026-12-30")).toEqual(["2026-10-12", "2027-01-03"]);
   });
 });

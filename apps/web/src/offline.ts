@@ -2,7 +2,7 @@
 // Здесь нет ни сети, ни хранилища, поэтому всё проверяется тестами. Хранит и отправляет store.ts.
 
 import { DAY_MINUTES } from "./format";
-import type { Day, Highlight, Period, Role, RoleCategory, Segment, Wheel, WheelCategory, WheelRole } from "./types";
+import type { Day, Highlight, Period, Role, RoleCategory, Segment, SheetPeriod, Wheel, WheelCategory, WheelRole } from "./types";
 
 export type DayCopy = Pick<Day, "segments" | "highlights">;
 
@@ -24,10 +24,11 @@ export type Change =
   | { kind: "role.add"; tempId: number; name: string; category: RoleCategory }
   | { kind: "role.patch"; roleId: number; change: RoleChange }
   | { kind: "role.delete"; roleId: number }
-  | ({ kind: "segment.add"; tempId: number; day: string; minutes: number } & (
+  | ({ kind: "segment.add"; tempId: number; day: string; minutes: number; note?: string } & (
       | { roleId: number; roleName: string }
-      | { category: RoleCategory; note?: string }
+      | { category: RoleCategory }
     ))
+  | { kind: "segment.note"; day: string; segmentId: number; note: string }
   | { kind: "segment.delete"; day: string; segmentId: number }
   | { kind: "highlight.add"; tempId: number; day: string; text: string }
   | { kind: "highlight.delete"; day: string; highlightId: number };
@@ -72,14 +73,19 @@ export function applyOps(base: Snapshot, ops: Op[]): Snapshot {
         break;
       case "segment.add": {
         const s: Segment = {
-          id: op.tempId, minutes: op.minutes, source: "web",
+          id: op.tempId, minutes: op.minutes, source: "web", note: op.note ?? null,
           ...("roleId" in op
-            ? { role_id: op.roleId, role_name: op.roleName, category: null, note: null }
-            : { role_id: null, role_name: null, category: op.category, note: op.note ?? null }),
+            ? { role_id: op.roleId, role_name: op.roleName, category: null }
+            : { role_id: null, role_name: null, category: op.category }),
         };
         change(op.day, (d) => ({ ...d, segments: [...d.segments, s] }));
         break;
       }
+      case "segment.note":
+        change(op.day, (d) => ({
+          ...d, segments: d.segments.map((s) => (s.id === op.segmentId ? { ...s, note: op.note || null } : s)),
+        }));
+        break;
       case "segment.delete":
         change(op.day, (d) => ({ ...d, segments: d.segments.filter((s) => s.id !== op.segmentId) }));
         break;
@@ -113,6 +119,13 @@ export function dropUnsent(ops: Op[], tempId: number): Op[] | null {
   return ops.filter((op) => op !== add && !(op.kind === "role.patch" && op.roleId === tempId));
 }
 
+/** Подписать ещё не отправленную запись можно прямо в очереди; иначе null — нужно отдельное изменение. */
+export function noteUnsent(ops: Op[], tempId: number, note: string): Op[] | null {
+  const add = ops.find((op) => op.kind === "segment.add" && op.tempId === tempId);
+  if (!add || add.sent) return null;
+  return ops.map((op) => (op === add ? ({ ...op, note: note || undefined } as Op) : op));
+}
+
 export function dayView(userId: number, day: string, view: Snapshot): Day {
   const { segments, highlights } = view.days[day] ?? { segments: [], highlights: [] };
   const names = new Map(view.roles.map((r) => [r.id, r.name]));
@@ -136,13 +149,14 @@ const DAY_MS = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /** Границы периода включительно, неделя с понедельника. Как period_bounds в api/app/services.py. */
-export function periodBounds(period: Period, date: string): [string, string] {
+export function periodBounds(period: Period | SheetPeriod, date: string): [string, string] {
   const [y, m] = date.split("-").map(Number);
   if (period === "day") return [date, date];
-  if (period === "week") {
+  if (period === "week" || period === "12weeks") {
     const at = Date.parse(date);
     const monday = at - ((new Date(at).getUTCDay() + 6) % 7) * DAY_MS;
-    return [iso(monday), iso(monday + 6 * DAY_MS)];
+    // 12 недель: эта и 11 перед ней
+    return [iso(period === "week" ? monday : monday - 77 * DAY_MS), iso(monday + 6 * DAY_MS)];
   }
   if (period === "month") return [iso(Date.UTC(y, m - 1, 1)), iso(Date.UTC(y, m, 0))];
   return [`${date.slice(0, 4)}-01-01`, `${date.slice(0, 4)}-12-31`];

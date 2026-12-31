@@ -225,6 +225,15 @@ class SegmentIn(BaseModel):
         return self
 
 
+class SegmentPatch(BaseModel):
+    note: str | None = Field(max_length=2000, description="что именно делал; пусто — убрать")
+
+    @field_validator("note")
+    @classmethod
+    def _blank_is_none(cls, v: str | None) -> str | None:
+        return (v or "").strip() or None
+
+
 class SegmentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

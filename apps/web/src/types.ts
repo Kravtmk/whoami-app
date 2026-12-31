@@ -52,8 +52,8 @@ export interface Segment {
   client_id?: string | null;
 }
 
-/** На что записать время: на роль или, если подходящей нет, просто на категорию. */
-export type Target = { roleId: number } | { category: RoleCategory; note?: string };
+/** На что записать время: на роль или, если подходящей нет, просто на категорию. note — что именно делал. */
+export type Target = ({ roleId: number } | { category: RoleCategory }) & { note?: string };
 
 export interface Highlight {
   id: number;

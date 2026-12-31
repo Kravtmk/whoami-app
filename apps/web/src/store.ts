@@ -5,9 +5,10 @@
 import { useSyncExternalStore } from "react";
 import { api, ApiError, isOffline, token } from "./api";
 import { DAY_MINUTES } from "./format";
+import { roleEntries, type Entry } from "./history";
 import { DICTS, savedLang } from "./i18n";
 import {
-  applyOps, dayView, dropUnsent, replaceId, roleHasTime, wheelView,
+  applyOps, dayView, dropUnsent, noteUnsent, replaceId, roleHasTime, wheelView,
   type Change, type Op, type RoleChange, type Snapshot,
 } from "./offline";
 import { inTelegram } from "./telegram";
@@ -182,6 +183,9 @@ async function send(user: number, op: Op): Promise<void> {
         ...b, days: { ...b.days, [op.day]: { segments: day.segments, highlights: day.highlights } },
       }));
     }
+    case "segment.note":
+      await gone(api.setNote(op.day, op.segmentId, op.note));
+      return done(user, op, undefined, (b) => applyOps(b, [op]));
     case "segment.delete":
       await gone(api.deleteSegment(op.day, op.segmentId));
       return done(user, op, undefined, (b) => applyOps(b, [op]));
@@ -195,8 +199,8 @@ async function send(user: number, op: Op): Promise<void> {
   }
 }
 
-/** Удаляем то, чего уже нет, — значит, всё в порядке. */
-async function gone(request: Promise<void>): Promise<void> {
+/** Удаляем или подписываем то, чего уже нет, — значит, всё в порядке. */
+async function gone(request: Promise<unknown>): Promise<void> {
   await request.catch((e: unknown) => {
     if (!(e instanceof ApiError && e.status === 404)) throw e;
   });
@@ -440,17 +444,37 @@ const local = {
 
   async addSegment(date: string, target: Target, minutes: number): Promise<Day> {
     const v = await view();
-    let what: { roleId: number; roleName: string } | Exclude<Target, { roleId: number }>;
+    let what: { roleId: number; roleName: string } | { category: RoleCategory };
     if ("roleId" in target) {
       const roleId = real(read(signedIn()), target.roleId);
       const role = v.roles.find((r) => r.id === roleId);
       if (!role) throw new ApiError(404, text().noRole);
       what = { roleId, roleName: role.name };
-    } else what = target;
+    } else what = { category: target.category };
     const { tracked_minutes } = await local.day(date);
     if (tracked_minutes + minutes > DAY_MINUTES) throw new ApiError(409, text().dayFull);
-    push({ kind: "segment.add", tempId: tempId(), day: date, minutes, ...what });
+    push({ kind: "segment.add", tempId: tempId(), day: date, minutes, note: target.note, ...what });
     return local.day(date);
+  },
+
+  /** Подписать уже внесённую запись; пустая строка убирает подпись. */
+  async setNote(day: string, id: number, note: string): Promise<void> {
+    const user = signedIn();
+    const known = real(read(user), id);
+    const ops = known < 0 ? noteUnsent(read(user).ops, known, note) : null;
+    if (ops) update(user, () => ({ ops }));
+    else push({ kind: "segment.note", day, segmentId: known, note });
+  },
+
+  /** Своё время в роли начиная с дня since, новое сверху. */
+  async roleEntries(roleId: number, since: string): Promise<Entry[]> {
+    const user = signedIn();
+    const v = await view();
+    const known = real(read(user), roleId);
+    if (since >= v.since) return roleEntries(v.days, known, since);
+    // раньше копии: спрашиваем сервер и накладываем то, что ещё не отправлено
+    const days = Object.fromEntries((await api.days(since)).map((d) => [d.day, d]));
+    return roleEntries(applyOps({ ...v, days }, read(user).ops).days, known, since);
   },
 
   async deleteSegment(day: string, id: number): Promise<void> {
@@ -503,6 +527,9 @@ const direct: Data = {
   deleteRole: api.deleteRole,
   day: api.day,
   addSegment: (date, target, minutes) => api.addSegment(date, target, minutes),
+  setNote: async (day, id, note) => void (await api.setNote(day, id, note)),
+  roleEntries: async (roleId, since) =>
+    roleEntries(Object.fromEntries((await api.days(since)).map((d) => [d.day, d])), roleId, since),
   deleteSegment: api.deleteSegment,
   addHighlight: async (day, value) => void (await api.addHighlight(day, value)),
   deleteHighlight: api.deleteHighlight,
