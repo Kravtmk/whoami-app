@@ -1,0 +1,37 @@
+# Перед каждой новой версией: базу обновляем раньше, чем запускаем новый api
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: whoami-migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1" # после базы (0), до api (2)
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: migrate
+          image: ghcr.io/kravtmk/whoami-api
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - { name: APP_ENV, value: local } # миграциям JWT_SECRET не нужен
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: whoami-db-app, key: username } }
+            - name: DB_PASS
+              valueFrom: { secretKeyRef: { name: whoami-db-app, key: password } }
+            - name: DATABASE_URL
+              value: postgresql+psycopg://$(DB_USER):$(DB_PASS)@whoami-db-rw:5432/whoami
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }

@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bot
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  # 0, пока бот работает на ноуте: с одним токеном Telegram держит только одного (409 Conflict).
+  # При переключении станет 1. Больше одного нельзя никогда.
+  replicas: 0
+  strategy: { type: Recreate } # старый под уходит раньше, чем стартует новый
+  selector:
+    matchLabels: { app: bot }
+  template:
+    metadata:
+      labels: { app: bot }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: bot
+          image: ghcr.io/kravtmk/whoami-bot
+          ports: [{ name: http, containerPort: 8081 }]
+          env:
+            - { name: API_BASE_URL, value: "http://api:8000" }
+            - { name: WEB_URL, value: "https://whoami.infrahome.dev" }
+            - { name: REMINDER_HOUR, value: "21" }
+            # CHALLENGES_API_URL добавим вместе с «Челленджами»; пусто = бот без игры
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom: { secretKeyRef: { name: whoami-secrets, key: TELEGRAM_BOT_TOKEN } }
+            - name: BOT_API_TOKEN
+              valueFrom: { secretKeyRef: { name: whoami-secrets, key: BOT_API_TOKEN } }
+            - name: CHALLENGES_TOKEN
+              valueFrom: { secretKeyRef: { name: whoami-secrets, key: CHALLENGES_TOKEN } }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 20m, memory: 96Mi }
+            limits: { memory: 256Mi }

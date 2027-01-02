@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: whoami
+resources:
+  - networkpolicy.yaml
+  - db.yaml
+  - migrate.yaml
+  - api.yaml
+  - web.yaml
+  - bot.yaml
+  - ingress.yaml
+# Теги меняет GitHub Actions после каждой сборки main
+images:
+  - name: ghcr.io/kravtmk/whoami-api
+    newTag: not-built-yet
+  - name: ghcr.io/kravtmk/whoami-bot
+    newTag: not-built-yet
+  - name: ghcr.io/kravtmk/whoami-web
+    newTag: not-built-yet

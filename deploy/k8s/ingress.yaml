@@ -1,0 +1,15 @@
+# HTTPS заканчивается в Cloudflare, сюда по туннелю приходит обычный http
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: whoami.infrahome.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: web, port: { name: http } }
