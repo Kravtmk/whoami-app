@@ -1,0 +1,26 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: whoami-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    # Argo CD не удалит базу, даже если этот файл случайно исчезнет из git
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  instances: 1
+  # Та же 17-я версия, что в compose: копия встанет без сюрпризов
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.12-202612280809-standard-trixie@sha256:7952707d4da68ed4ae7d2cc4e2d6f773536aac128409c09f55f4a1108b084ba1
+  storage:
+    size: 5Gi
+    storageClass: local-path # диск узла: база живёт на том узле, где создана
+  bootstrap:
+    initdb:
+      database: whoami
+      owner: whoami # пароль оператор положит в секрет whoami-db-app
+      encoding: UTF8
+      # по умолчанию было бы C, а там lower() и поиск не понимают кириллицу
+      localeCollate: C.UTF-8
+      localeCType: C.UTF-8
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
