@@ -79,6 +79,8 @@ MESSAGES: dict[Language, dict[str, str]] = {
             "in Google Calendar: Settings, your calendar, “Integrate calendar”"
         ),
         "calendar_gone": "Google does not know this address. Copy the secret address again",
+        "calendar_too_many": "That is a lot of calendars. Disconnect one first",
+        "calendar_not_found": "This calendar is not connected",
         "calendar_silent": "Google Calendar is not answering. Try again a bit later",
         "calendar_unreadable": "This is not a calendar Who Am I can read",
         "event_not_found": "This event is no longer in the calendar",
@@ -137,6 +139,8 @@ MESSAGES: dict[Language, dict[str, str]] = {
             "Гугл Календаре: «Настройки», твой календарь, «Интеграция календаря»"
         ),
         "calendar_gone": "Google не знает такого адреса. Скопируй закрытый адрес заново",
+        "calendar_too_many": "Календарей уже слишком много. Сначала отключи какой-нибудь",
+        "calendar_not_found": "Этот календарь не подключён",
         "calendar_silent": "Гугл Календарь не отвечает. Попробуй чуть позже",
         "calendar_unreadable": "Такой календарь прочитать не получилось",
         "event_not_found": "Этого события больше нет в календаре",
@@ -197,6 +201,8 @@ MESSAGES: dict[Language, dict[str, str]] = {
         "calendar_gone": (
             "Google non riconosce questo indirizzo. Copia di nuovo l’indirizzo segreto"
         ),
+        "calendar_too_many": "I calendari sono già troppi. Prima scollegane uno",
+        "calendar_not_found": "Questo calendario non è collegato",
         "calendar_silent": "Google Calendar non risponde. Riprova tra poco",
         "calendar_unreadable": "Questo calendario non si può leggere",
         "event_not_found": "Questo evento non è più nel calendario",

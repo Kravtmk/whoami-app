@@ -74,10 +74,23 @@ export interface PlanEvent {
   segment_id: number | null;
 }
 
+export interface OneCalendar {
+  id: number;
+  /** название в Google */
+  name: string | null;
+  /** куда отнести событие, если по названию непонятно */
+  role_id: number | null;
+  category: RoleCategory | null;
+  fetched_at: string | null;
+  problem: string | null;
+}
+
 export interface Calendar {
   connected: boolean;
   /** пора спросить Google */
   stale: boolean;
+  /** нет в копии, сохранённой до 0.18 */
+  calendars?: OneCalendar[];
   fetched_at: string | null;
   /** почему не прочитали в последний раз, на языке человека */
   problem: string | null;

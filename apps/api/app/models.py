@@ -212,13 +212,20 @@ class Segment(Base):
 
 
 class Calendar(Base):
-    """Подключённый Гугл Календарь. Только чтение, по закрытой ссылке в формате iCal."""
+    """Подключённый Гугл Календарь. Только чтение, по закрытой ссылке в формате iCal.
+
+    У человека их может быть несколько: в Google у «Работы» и «Семьи» разные ссылки.
+    """
 
     __tablename__ = "calendars"
 
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # Как календарь называется в Google
+    name: Mapped[str | None] = mapped_column(String(100))
+    # Куда отнести событие, если по названию непонятно: роль, категория или ничего
+    role_id: Mapped[int | None] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"))
+    category: Mapped[RoleCategory | None] = mapped_column(_enum(RoleCategory, "role_category"))
     # Ссылка открывает весь календарь, поэтому лежит зашифрованной (см. gcal.py)
     secret_url: Mapped[str] = mapped_column(Text)
     # План раньше этого дня не берём: про те события никто не спрашивал
@@ -245,6 +252,10 @@ class CalendarEvent(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # Пусто, если календарь отключили, а ответ на событие остался
+    calendar_id: Mapped[int | None] = mapped_column(
+        ForeignKey("calendars.id", ondelete="SET NULL"), index=True
+    )
     key: Mapped[str] = mapped_column(String(64))
     day: Mapped[date] = mapped_column(Date)
     title: Mapped[str] = mapped_column(String(200))

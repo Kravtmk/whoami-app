@@ -192,6 +192,8 @@ def feed(monkeypatch):
     box = {"body": ics(), "problem": None}
 
     def download(url):
+        if url in box:
+            return box[url]
         assert url == URL
         if box["problem"]:
             raise CalendarProblem(box["problem"])
@@ -353,3 +355,109 @@ def test_clear_statistics_clears_the_plan(client, papa, feed):
     assert client.delete("/me/statistics", headers=papa).status_code == 200
     cal = client.get("/calendar", headers=papa).json()
     assert (cal["connected"], cal["stale"], cal["events"]) == (True, True, [])
+
+
+# --- несколько календарей ---
+
+WORK = "https://calendar.google.com/calendar/ical/w%40group.calendar.google.com/private-1/basic.ics"
+GROWTH = WORK.replace("/w%40", "/g%40")
+
+
+def named(name: str, *events: str) -> bytes:
+    return ics(*events).replace(b"VERSION:2.0", f"VERSION:2.0\nX-WR-CALNAME:{name}".encode())
+
+
+def put(client, who, url):
+    return client.put("/calendar", headers=who, json={"url": url})
+
+
+def test_calendar_name():
+    assert gcal.name_of(named("Работа", local("a", SAT, "1000", "1100", "x"))) == "Работа"
+    assert gcal.name_of(named("Работа")) == "Работа"
+    assert gcal.name_of(ics()) is None
+    assert gcal.category_of("Моя Работа") == "work"
+    assert gcal.category_of("Поролон") is None
+    assert gcal.category_of("work@gmail.com") is None
+
+
+def test_several_calendars_make_one_plan(client, papa, feed):
+    day = today(client, papa)
+    devops = make_role(client, papa, "DevOps", "work")
+    both = local("both", day, "0800", "0830", "Общее")
+    feed[WORK] = named("Работа", local("w", day, "1000", "1100", "Созвон"), both)
+    feed[GROWTH] = named("Развитие", local("g", day, "1200", "1300", "Курс"), both)
+    put(client, papa, WORK)
+    cal = put(client, papa, GROWTH).json()
+    assert [(c["name"], c["role_id"], c["category"]) for c in cal["calendars"]] == [
+        ("Работа", devops, None),  # в категории одна роль
+        ("Развитие", None, "growth"),
+    ]
+    events = {e["title"]: e for e in cal["events"]}
+    assert len(cal["events"]) == len(events) == 3
+    assert events["Созвон"]["role_id"] == devops
+    assert events["Курс"]["category"] == "growth"
+
+    # сбросили закрытую ссылку в Google: это тот же календарь
+    fresh = WORK.replace("private-1", "private-2")
+    feed[fresh] = feed[WORK]
+    assert len(put(client, papa, fresh).json()["calendars"]) == 2
+
+    # событие переехало в другой календарь
+    feed[fresh] = named("Работа", both)
+    feed[GROWTH] = named("Развитие", local("w", day, "1000", "1100", "Созвон"))
+    events = {e["title"]: e for e in refresh(client, papa)["events"]}
+    assert set(events) == {"Созвон", "Общее"}
+    assert events["Созвон"]["category"] == "growth"
+
+    work, growth = (c["id"] for c in cal["calendars"])
+    assert client.delete(f"/calendar/{growth}", headers=papa).status_code == 204
+    cal = client.get("/calendar", headers=papa).json()
+    assert [c["id"] for c in cal["calendars"]] == [work]
+    assert [e["title"] for e in cal["events"]] == ["Общее"]
+
+
+def test_one_silent_calendar_does_not_spoil_the_others(client, papa, feed):
+    day = today(client, papa)
+    connect(client, papa, feed, local("a", day, "1000", "1100", "a"))
+    feed[WORK] = named("Работа", local("w", day, "1000", "1100", "w"))
+    put(client, papa, WORK)
+    feed["problem"] = "calendar_silent"
+    feed[WORK] = named("Работа", local("w", day, "1200", "1300", "w2"))
+    cal = refresh(client, papa)
+    assert [bool(c["problem"]) for c in cal["calendars"]] == [True, False]
+    assert [e["title"] for e in cal["events"]] == ["a", "w2"]
+    assert cal["problem"]
+
+
+def test_hint_is_changed_by_hand_and_the_title_wins(client, papa, feed):
+    day = today(client, papa)
+    papa_role = make_role(client, papa, "Папа", "life")
+    dance = make_role(client, papa, "Танцы", "body")
+    cal = connect(
+        client,
+        papa,
+        feed,
+        local("a", day, "1000", "1100", "Каток"),
+        local("b", day, "1200", "1300", "Танцы"),
+    )
+    one = f"/calendar/{cal['calendars'][0]['id']}"
+    r = client.patch(one, headers=papa, json={"role_id": papa_role}).json()
+    assert [e["role_id"] for e in r["events"]] == [papa_role, dance]
+    assert client.patch(one, headers=papa, json={}).json()["events"][0]["role_id"] is None
+    both = {"role_id": papa_role, "category": "life"}
+    assert client.patch(one, headers=papa, json=both).status_code == 422
+    client.patch(one, headers=papa, json={"role_id": papa_role})
+    client.patch(f"/roles/{papa_role}", headers=papa, json={"status": "off"})
+    assert client.get("/calendar", headers=papa).json()["events"][0]["role_id"] is None
+    other = register(client, login="chuzhoy", household="Другие")
+    assert client.patch(one, headers=other, json={}).status_code == 404
+    assert client.delete(one, headers=other).status_code == 404
+
+
+def test_too_many_calendars(client, papa, feed):
+    for n in range(11):
+        url = WORK.replace("/w%40", f"/n{n}%40")
+        feed[url] = named(str(n))
+        r = put(client, papa, url)
+    assert r.status_code == 409
+    assert len(client.get("/calendar", headers=papa).json()["calendars"]) == 10

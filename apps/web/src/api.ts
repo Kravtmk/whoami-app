@@ -2,7 +2,7 @@
 
 import { savedLang, type Lang } from "./i18n";
 import { inTelegram } from "./telegram";
-import type { Achievement, AchievementFields, Calendar, Cleared, Day, Done, Figure, Highlight, Household, LinkCode, Period, PlanEvent, Profile, Role, Sheet, SheetPeriod, SkillStatus, SkillTest, Target, User, Wheel } from "./types";
+import type { Achievement, AchievementFields, Calendar, Cleared, Day, Done, Figure, Highlight, Household, LinkCode, Period, PlanEvent, Profile, Role, RoleCategory, Sheet, SheetPeriod, SkillStatus, SkillTest, Target, User, Wheel } from "./types";
 
 const BASE = "/api";
 const TOKEN_KEY = "whoami.token";
@@ -148,7 +148,9 @@ export const api = {
 
   calendar: () => request<Calendar>("GET", "/calendar"),
   connectCalendar: (url: string) => request<Calendar>("PUT", "/calendar", { url }),
-  disconnectCalendar: () => request<void>("DELETE", "/calendar"),
+  disconnectCalendar: (id: number) => request<void>("DELETE", `/calendar/${id}`),
+  hintCalendar: (id: number, hint: { role_id?: number; category?: RoleCategory }) =>
+    request<Calendar>("PATCH", `/calendar/${id}`, hint),
   refreshCalendar: (force = false) => request<Calendar>("POST", `/calendar/refresh${q({ force: String(force) })}`),
   eventDone: (id: number, done: Done, client_id?: string) =>
     request<Answered>("PUT", `/calendar/events/${id}/answer`, {

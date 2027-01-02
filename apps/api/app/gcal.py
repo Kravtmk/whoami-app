@@ -14,6 +14,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from icalendar import Calendar
 
 from .config import get_settings
+from .models import RoleCategory
 
 # Только Google и только https: сервер ходит по адресу, который прислал человек
 GOOGLE_ICAL = re.compile(
@@ -154,9 +155,23 @@ def parse(body: bytes, tz: ZoneInfo, first: date, last: date, owner: str = "") -
     return sorted(planned.values(), key=lambda p: (p.day, p.start_min, p.end_min, p.key))
 
 
-def read_plan(url: str, tz: ZoneInfo, first: date, last: date) -> list[Planned]:
-    owner = urllib.request.unquote(GOOGLE_ICAL.fullmatch(clean_url(url))["owner"]).lower()
-    return parse(download(url), tz, first, last, owner)
+def owner_of(url: str) -> str:
+    """Чей это адрес. У одного календаря он не меняется, даже если закрытую часть сбросили."""
+    return urllib.request.unquote(GOOGLE_ICAL.fullmatch(clean_url(url))["owner"]).lower()
+
+
+def name_of(body: bytes) -> str | None:
+    head, event, _ = body.partition(b"BEGIN:VEVENT")
+    try:
+        calendar = Calendar.from_ical(head + b"END:VCALENDAR\r\n" if event else body)
+        return " ".join(str(calendar.get("X-WR-CALNAME", "")).split())[:100] or None
+    except (ValueError, KeyError, AttributeError, TypeError):
+        return None  # без названия календарь всё равно полезен
+
+
+def read_plan(url: str, tz: ZoneInfo, first: date, last: date) -> tuple[str | None, list[Planned]]:
+    body = download(url)
+    return name_of(body), parse(body, tz, first, last, owner_of(url))
 
 
 # --- роль по названию ---
@@ -165,6 +180,23 @@ def read_plan(url: str, tz: ZoneInfo, first: date, last: date) -> list[Planned]:
 def words(text: str) -> str:
     """«Каток, с детьми!» → « каток с детьми »: так слова ищутся целиком."""
     return f" {re.sub(r'\W+', ' ', text.lower()).strip()} "
+
+
+CATEGORY_WORDS = {
+    RoleCategory.work: "работа work job lavoro",
+    RoleCategory.growth: "развитие учеба учёба школа growth study school crescita studio scuola",
+    RoleCategory.life: "семья дети близкие family kids famiglia",
+    RoleCategory.body: "спорт тренировки здоровье тело sport fitness gym health palestra salute",
+    RoleCategory.home: "дом быт home casa",
+    RoleCategory.leisure: "досуг хобби отдых leisure hobby svago",
+    RoleCategory.other: "разное другое other misc altro varie",
+}
+
+
+def category_of(name: str) -> RoleCategory | None:
+    """«Моя работа» → work. Адрес почты (так зовут основной календарь) ни о чём не говорит."""
+    mine = set() if "@" in name else set(words(name).split())
+    return next((c for c, known in CATEGORY_WORDS.items() if mine & set(known.split())), None)
 
 
 def topic(text: str) -> str:

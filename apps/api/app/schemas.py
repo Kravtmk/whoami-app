@@ -302,11 +302,34 @@ class PlanTopic(BaseModel):
     category: RoleCategory | None
 
 
+class CalendarHintIn(BaseModel):
+    """Куда относить события календаря, если по названию непонятно. Оба пустые — не подсказывать."""
+
+    role_id: int | None = None
+    category: RoleCategory | None = None
+
+    @model_validator(mode="after")
+    def _one(self) -> Self:
+        if self.role_id is not None and self.category is not None:
+            raise PydanticCustomError("role_or_category", "pick either a role or a category")
+        return self
+
+
+class OneCalendar(BaseModel):
+    id: int
+    name: str | None = Field(description="название в Google")
+    role_id: int | None = Field(description="подсказка для событий, которые не узнали по названию")
+    category: RoleCategory | None
+    fetched_at: datetime | None
+    problem: str | None = Field(description="почему не прочитали в последний раз")
+
+
 class CalendarOut(BaseModel):
     connected: bool
     stale: bool = Field(default=False, description="пора спросить Google: POST /calendar/refresh")
-    fetched_at: datetime | None = None
-    problem: str | None = Field(default=None, description="почему не прочитали в последний раз")
+    calendars: list[OneCalendar] = []
+    fetched_at: datetime | None = Field(default=None, description="самое давнее из всех календарей")
+    problem: str | None = Field(default=None, description="первая из причин в calendars")
     events: list[PlanEvent] = []
     topics: list[PlanTopic] = []
 

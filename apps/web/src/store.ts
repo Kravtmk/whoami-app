@@ -520,9 +520,14 @@ const local = {
     update(signedIn(), keepCalendar(calendar));
   },
 
-  async disconnectCalendar(): Promise<void> {
-    await api.disconnectCalendar();
+  async disconnectCalendar(id: number): Promise<void> {
+    await api.disconnectCalendar(id);
     await sync();
+  },
+
+  async hintCalendar(id: number, hint: { role_id?: number; category?: RoleCategory }): Promise<void> {
+    const calendar = await api.hintCalendar(id, hint);
+    update(signedIn(), keepCalendar(calendar));
   },
 
   async refreshCalendar(): Promise<void> {
@@ -617,6 +622,7 @@ const direct: Data = {
   },
   connectCalendar: async (url) => void (await api.connectCalendar(url)),
   disconnectCalendar: api.disconnectCalendar,
+  hintCalendar: async (id, hint) => void (await api.hintCalendar(id, hint)),
   refreshCalendar: async () => void (await api.refreshCalendar(true)),
   days: async (since) => Object.fromEntries((await api.days(since)).map((d) => [d.day, d])),
   deleteSegment: api.deleteSegment,

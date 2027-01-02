@@ -56,3 +56,8 @@
   content: counter(step); flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
   font-weight: 700; font-size: 0.9rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
+
+.calendar-head { justify-content: space-between; gap: 12px; }
+.calendar-head h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.calendar-hint { display: flex; flex-direction: column; gap: 6px; }
+.calendar-hint select { width: 100%; min-width: 0; }
