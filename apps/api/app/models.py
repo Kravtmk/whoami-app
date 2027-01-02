@@ -14,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     String,
@@ -183,6 +184,7 @@ class Segment(Base):
     __table_args__ = (
         CheckConstraint("minutes > 0 AND minutes <= 1440", name="minutes"),
         CheckConstraint("(role_id IS NULL) <> (category IS NULL)", name="role_or_category"),
+        CheckConstraint("start_min >= 0 AND start_min + minutes <= 1440", name="start_min"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -196,6 +198,8 @@ class Segment(Base):
     # Только у записей без роли. У остальных категория берётся из роли: её могут поменять
     category: Mapped[RoleCategory | None] = mapped_column(_enum(RoleCategory, "role_category"))
     minutes: Mapped[int] = mapped_column(Integer)
+    # Во сколько начал, в минутах от полуночи по часам человека. Пусто — известно только, сколько
+    start_min: Mapped[int | None] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[SegmentSource] = mapped_column(
         _enum(SegmentSource, "segment_source"), default=SegmentSource.api
@@ -205,6 +209,51 @@ class Segment(Base):
 
     day_log: Mapped[DayLog] = relationship(back_populates="segments")
     role: Mapped[Role | None] = relationship()
+
+
+class Calendar(Base):
+    """Подключённый Гугл Календарь. Только чтение, по закрытой ссылке в формате iCal."""
+
+    __tablename__ = "calendars"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Ссылка открывает весь календарь, поэтому лежит зашифрованной (см. gcal.py)
+    secret_url: Mapped[str] = mapped_column(Text)
+    # План раньше этого дня не берём: про те события никто не спрашивал
+    since: Mapped[date] = mapped_column(Date)
+    # Когда спрашивали Google в последний раз и когда он в последний раз ответил
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Код из i18n, если в последний раз прочитать не вышло
+    problem: Mapped[str | None] = mapped_column(String(32))
+
+
+class CalendarEvent(Base):
+    """План: событие календаря в одном дне. Факт из него делает только ответ человека.
+
+    Подтверждённое событие ссылается на отрезок. Отрезок удалили — событие снова ждёт ответа.
+    """
+
+    __tablename__ = "calendar_events"
+    __table_args__ = (
+        UniqueConstraint("user_id", "key", name="uq_calendar_events_user_key"),
+        CheckConstraint("start_min >= 0 AND start_min < end_min AND end_min <= 1440", name="time"),
+        Index("ix_calendar_events_user_day", "user_id", "day"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)
+    title: Mapped[str] = mapped_column(String(200))
+    start_min: Mapped[int] = mapped_column(Integer)
+    end_min: Mapped[int] = mapped_column(Integer)
+    skipped: Mapped[bool] = mapped_column(default=False, server_default=false())
+    segment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("segments.id", ondelete="SET NULL"), unique=True
+    )
 
 
 class Highlight(Base):

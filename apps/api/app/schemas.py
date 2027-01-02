@@ -242,6 +242,9 @@ class SegmentOut(BaseModel):
     role_name: str | None
     category: RoleCategory | None = Field(description="только у записей без роли")
     minutes: int
+    start_min: int | None = Field(
+        default=None, description="во сколько начал, в минутах от полуночи; null — неизвестно"
+    )
     note: str | None
     source: SegmentSource
     client_id: UUID | None = None
@@ -268,6 +271,70 @@ class DayOut(BaseModel):
     unaccounted_minutes: int
     segments: list[SegmentOut]
     highlights: list[HighlightOut]
+
+
+# --- план из календаря ---
+
+
+class CalendarIn(BaseModel):
+    url: str = Field(max_length=1000, description="закрытый адрес календаря в формате iCal")
+
+
+class PlanEvent(BaseModel):
+    """Событие календаря. Время в минутах от полуночи, end_min — до 1440 включительно."""
+
+    id: int
+    day: date
+    title: str
+    start_min: int
+    end_min: int
+    role_id: int | None = Field(description="роль отрезка, а если его ещё нет, то догадка")
+    category: RoleCategory | None
+    skipped: bool = Field(description="человек ответил «не было»")
+    segment_id: int | None = Field(description="отрезок, если было; null — не было или нет ответа")
+
+
+class PlanTopic(BaseModel):
+    """По какому слову в названии события подставляется роль."""
+
+    word: str
+    role_id: int | None
+    category: RoleCategory | None
+
+
+class CalendarOut(BaseModel):
+    connected: bool
+    stale: bool = Field(default=False, description="пора спросить Google: POST /calendar/refresh")
+    fetched_at: datetime | None = None
+    problem: str | None = Field(default=None, description="почему не прочитали в последний раз")
+    events: list[PlanEvent] = []
+    topics: list[PlanTopic] = []
+
+
+class AnswerEventIn(BaseModel):
+    """Как прошло событие: «не было» или во сколько на самом деле и в какой роли."""
+
+    skipped: bool = False
+    start_min: int | None = Field(default=None, ge=0, lt=1440)
+    minutes: int | None = Field(default=None, gt=0, le=1440)
+    role_id: int | None = None
+    category: RoleCategory | None = None
+    client_id: UUID | None = ClientId
+
+    @model_validator(mode="after")
+    def _complete(self) -> Self:
+        if self.skipped:
+            return self
+        if (self.role_id is None) == (self.category is None):
+            raise PydanticCustomError("role_or_category", "pick either a role or a category")
+        if self.start_min is None or self.minutes is None or self.start_min + self.minutes > 1440:
+            raise PydanticCustomError("bad_event_time", "the end must be later than the start")
+        return self
+
+
+class AnswerEventOut(BaseModel):
+    event: PlanEvent
+    day: DayOut
 
 
 # --- колесо ---

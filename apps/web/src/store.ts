@@ -9,10 +9,10 @@ import { roleEntries, type Entry } from "./history";
 import { DICTS, savedLang } from "./i18n";
 import {
   applyOps, dayView, dropUnsent, noteUnsent, replaceId, roleHasTime, wheelView,
-  type Change, type Op, type RoleChange, type Snapshot,
+  type Change, type DayCopy, type Op, type RoleChange, type Snapshot,
 } from "./offline";
 import { inTelegram } from "./telegram";
-import type { Achievement, Day, Household, Period, Profile, Role, RoleCategory, Target, User, Wheel } from "./types";
+import type { Achievement, Answer, Calendar, Day, Household, Period, PlanEvent, Profile, Role, RoleCategory, Target, User, Wheel } from "./types";
 
 interface State {
   me: User | null;
@@ -154,7 +154,7 @@ async function send(user: number, op: Op): Promise<void> {
   const lost = ("roleId" in op && op.roleId < 0) || ("segmentId" in op && op.segmentId < 0) ||
     ("highlightId" in op && op.highlightId < 0);
   if (lost) {
-    if (op.kind === "segment.add") throw new ApiError(404, text().noRole);
+    if (op.kind === "segment.add" || op.kind === "event.done") throw new ApiError(404, text().noRole);
     return done(user, op);
   }
   switch (op.kind) {
@@ -189,6 +189,20 @@ async function send(user: number, op: Op): Promise<void> {
     case "segment.delete":
       await gone(api.deleteSegment(op.day, op.segmentId));
       return done(user, op, undefined, (b) => applyOps(b, [op]));
+    case "event.done": {
+      const r = await api.eventDone(op.eventId, op, op.id);
+      return done(user, op, r.event.segment_id ?? undefined, (b) => answered(b, r));
+    }
+    case "event.skip":
+    case "event.reset": {
+      const ask = op.kind === "event.skip" ? api.eventSkip : api.eventReset;
+      const r = await ask(op.eventId).catch((e: unknown) => {
+        // событие тем временем исчезло из календаря: отвечать уже не на что
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      });
+      return done(user, op, undefined, (b) => (r ? answered(b, r) : b));
+    }
     case "highlight.add": {
       const h = await api.addHighlight(op.day, op.text, op.id);
       return done(user, op, h.id, (b) => applyOps(b, [{ ...op, tempId: h.id }]));
@@ -197,6 +211,17 @@ async function send(user: number, op: Op): Promise<void> {
       await gone(api.deleteHighlight(op.day, op.highlightId));
       return done(user, op, undefined, (b) => applyOps(b, [op]));
   }
+}
+
+/** Ответ сервера про событие: и само событие, и день, в который попало время. */
+function answered(b: Snapshot, { event, day }: { event: PlanEvent; day: Day }): Snapshot {
+  return {
+    ...b,
+    days: { ...b.days, [day.day]: { segments: day.segments, highlights: day.highlights } },
+    calendar: b.calendar && {
+      ...b.calendar, events: b.calendar.events.map((e) => (e.id === event.id ? event : e)),
+    },
+  };
 }
 
 /** Удаляем или подписываем то, чего уже нет, — значит, всё в порядке. */
@@ -259,10 +284,21 @@ async function flush(user: number): Promise<void> {
 async function pull(user: number): Promise<void> {
   // этот и прошлый год: хватает на любое колесо, а копия остаётся небольшой
   const since = `${new Date().getFullYear() - 1}-01-01`;
-  const [roles, list] = await Promise.all([api.roles(), api.days(since)]);
+  const [roles, list, calendar] = await Promise.all([api.roles(), api.days(since), api.calendar()]);
   check(user);
   const days = Object.fromEntries(list.map((d) => [d.day, { segments: d.segments, highlights: d.highlights }]));
-  update(user, () => ({ snapshot: { since, roles, days } }));
+  update(user, () => ({ snapshot: { since, roles, days, calendar } }));
+}
+
+const keepCalendar = (calendar: Calendar) => (s: State): Partial<State> => ({
+  snapshot: s.snapshot && { ...s.snapshot, calendar },
+});
+
+/** Google отвечает секунды, поэтому сначала показываем свой план, а потом перечитываем календарь. */
+async function askGoogle(user: number): Promise<void> {
+  const calendar = await api.refreshCalendar();
+  check(user);
+  update(user, keepCalendar(calendar));
 }
 
 let running: Promise<void> | null = null;
@@ -278,6 +314,8 @@ export function sync(): Promise<void> {
       do {
         await flush(user);
         await pull(user);
+        setOffline(false);
+        if (read(user).ops.length === 0 && read(user).snapshot?.calendar?.stale) await askGoogle(user);
       } while (read(user).ops.length > 0); // записали, пока ждали ответа
       syncedAt = Date.now();
       setOffline(false);
@@ -457,6 +495,50 @@ const local = {
     return local.day(date);
   },
 
+  /** План из календаря; null — копия ещё старая, без него. */
+  calendar: async (): Promise<Calendar | null> => (await view()).calendar ?? null,
+
+  async answerEvent(event: PlanEvent, answer: Answer): Promise<void> {
+    const v = await view();
+    const { day, id: eventId, title } = event;
+    if (answer === "skip" || answer === "reset") return push({ kind: `event.${answer}`, day, eventId });
+    const { start, minutes } = answer;
+    let what: { roleId: number; roleName: string } | { category: RoleCategory };
+    if ("roleId" in answer) {
+      const roleId = real(read(signedIn()), answer.roleId);
+      const role = v.roles.find((r) => r.id === roleId);
+      if (!role) throw new ApiError(404, text().noRole);
+      what = { roleId, roleName: role.name };
+    } else what = { category: answer.category };
+    if ((await local.day(day)).tracked_minutes + minutes > DAY_MINUTES) throw new ApiError(409, text().dayFull);
+    push({ kind: "event.done", tempId: tempId(), day, eventId, title, start, minutes, ...what });
+  },
+
+  /** Подключить, отключить и перечитать можно только со связью. */
+  async connectCalendar(url: string): Promise<void> {
+    const calendar = await api.connectCalendar(url);
+    update(signedIn(), keepCalendar(calendar));
+  },
+
+  async disconnectCalendar(): Promise<void> {
+    await api.disconnectCalendar();
+    await sync();
+  },
+
+  async refreshCalendar(): Promise<void> {
+    await sync(); // ответы в очереди не должны потеряться под свежим планом
+    const calendar = await api.refreshCalendar(true);
+    update(signedIn(), keepCalendar(calendar));
+  },
+
+  /** Свои записи по дням начиная с since. */
+  async days(since: string): Promise<Record<string, DayCopy>> {
+    const v = await view();
+    if (since >= v.since) return v.days;
+    const days = Object.fromEntries((await api.days(since)).map((d) => [d.day, d]));
+    return applyOps({ ...v, days }, read(signedIn()).ops).days;
+  },
+
   /** Подписать уже внесённую запись; пустая строка убирает подпись. */
   async setNote(day: string, id: number, note: string): Promise<void> {
     const user = signedIn();
@@ -468,13 +550,7 @@ const local = {
 
   /** Своё время в роли начиная с дня since, новое сверху. */
   async roleEntries(roleId: number, since: string): Promise<Entry[]> {
-    const user = signedIn();
-    const v = await view();
-    const known = real(read(user), roleId);
-    if (since >= v.since) return roleEntries(v.days, known, since);
-    // раньше копии: спрашиваем сервер и накладываем то, что ещё не отправлено
-    const days = Object.fromEntries((await api.days(since)).map((d) => [d.day, d]));
-    return roleEntries(applyOps({ ...v, days }, read(user).ops).days, known, since);
+    return roleEntries(await local.days(since), real(read(signedIn()), roleId), since);
   },
 
   async deleteSegment(day: string, id: number): Promise<void> {
@@ -530,6 +606,19 @@ const direct: Data = {
   setNote: async (day, id, note) => void (await api.setNote(day, id, note)),
   roleEntries: async (roleId, since) =>
     roleEntries(Object.fromEntries((await api.days(since)).map((d) => [d.day, d])), roleId, since),
+  calendar: async () => {
+    const calendar = await api.calendar();
+    return calendar.stale ? api.refreshCalendar() : calendar;
+  },
+  answerEvent: async (event, answer) => {
+    if (answer === "skip") await api.eventSkip(event.id);
+    else if (answer === "reset") await api.eventReset(event.id);
+    else await api.eventDone(event.id, answer);
+  },
+  connectCalendar: async (url) => void (await api.connectCalendar(url)),
+  disconnectCalendar: api.disconnectCalendar,
+  refreshCalendar: async () => void (await api.refreshCalendar(true)),
+  days: async (since) => Object.fromEntries((await api.days(since)).map((d) => [d.day, d])),
   deleteSegment: api.deleteSegment,
   addHighlight: async (day, value) => void (await api.addHighlight(day, value)),
   deleteHighlight: api.deleteHighlight,

@@ -86,6 +86,7 @@ def day_out(user_id: int, day: date, log: DayLog | None) -> DayOut:
                 role_name=s.role.name if s.role else None,
                 category=s.category,
                 minutes=s.minutes,
+                start_min=s.start_min,
                 note=s.note,
                 source=s.source,
                 client_id=s.client_id,

@@ -2,7 +2,7 @@
 
 import { savedLang, type Lang } from "./i18n";
 import { inTelegram } from "./telegram";
-import type { Achievement, AchievementFields, Cleared, Day, Figure, Highlight, Household, LinkCode, Period, Profile, Role, Sheet, SheetPeriod, SkillStatus, SkillTest, Target, User, Wheel } from "./types";
+import type { Achievement, AchievementFields, Calendar, Cleared, Day, Done, Figure, Highlight, Household, LinkCode, Period, PlanEvent, Profile, Role, Sheet, SheetPeriod, SkillStatus, SkillTest, Target, User, Wheel } from "./types";
 
 const BASE = "/api";
 const TOKEN_KEY = "whoami.token";
@@ -99,6 +99,11 @@ const q = (params: Record<string, string | number | undefined>) => {
   return str ? `?${str}` : "";
 };
 
+interface Answered {
+  event: PlanEvent;
+  day: Day;
+}
+
 export const api = {
   login: (login: string, password: string) =>
     request<{ access_token: string }>("POST", "/auth/login", { username: login, password }, true),
@@ -140,6 +145,18 @@ export const api = {
   addHighlight: (day: string, text: string, client_id?: string) =>
     request<Highlight>("POST", `/days/${day}/highlights`, { text, client_id }),
   deleteHighlight: (day: string, id: number) => request<void>("DELETE", `/days/${day}/highlights/${id}`),
+
+  calendar: () => request<Calendar>("GET", "/calendar"),
+  connectCalendar: (url: string) => request<Calendar>("PUT", "/calendar", { url }),
+  disconnectCalendar: () => request<void>("DELETE", "/calendar"),
+  refreshCalendar: (force = false) => request<Calendar>("POST", `/calendar/refresh${q({ force: String(force) })}`),
+  eventDone: (id: number, done: Done, client_id?: string) =>
+    request<Answered>("PUT", `/calendar/events/${id}/answer`, {
+      start_min: done.start, minutes: done.minutes, client_id,
+      ...("roleId" in done ? { role_id: done.roleId } : { category: done.category }),
+    }),
+  eventSkip: (id: number) => request<Answered>("PUT", `/calendar/events/${id}/answer`, { skipped: true }),
+  eventReset: (id: number) => request<Answered>("DELETE", `/calendar/events/${id}/answer`),
 
   wheel: (period: Period, date?: string, userId?: number) =>
     request<Wheel>("GET", `/wheel${q({ period, date, user_id: userId })}`),

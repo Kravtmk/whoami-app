@@ -10,6 +10,11 @@ function describe(t: Dict, op: Op): string {
       return `${day}${"roleId" in op ? op.roleName : t.category[op.category]}, ${fmtMinutes(t, op.minutes)}`;
     case "segment.note":
       return `${day}${t.sync.noteChange}`;
+    case "event.done":
+      return `${day}${op.title || t.plan.untitled}, ${fmtMinutes(t, op.minutes)}`;
+    case "event.skip":
+    case "event.reset":
+      return `${day}${t.plan.ask}`;
     case "highlight.add":
       return `${day}${op.text}`;
     case "role.add":
