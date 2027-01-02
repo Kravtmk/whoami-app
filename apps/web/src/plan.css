@@ -1,0 +1,63 @@
+/* план из календаря рядом с фактом */
+.plan-tabs { display: flex; }
+.plan-tabs button { flex: 1; min-height: 40px; }
+.ask-event { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ask-event + .ask-event, h3 + .ask-event { margin-top: 12px; }
+.ask-what { display: flex; gap: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.ask-time { width: 50px; flex: none; font-variant-numeric: tabular-nums; }
+.ask-role { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.92rem; text-align: left; }
+.ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-buttons button { flex: 1 1 auto; min-height: 44px; }
+.ask-time-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.ask-time-form label { flex: 1 1 120px; min-width: 0; }
+.ask-time-form input { width: 100%; min-width: 0; }
+.secondary { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 14px; background: var(--card); color: var(--text); }
+.secondary:not(:disabled):hover { border-color: var(--accent); }
+
+.hours-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-bottom: 14px; }
+.hours-head h3 { margin: 0; }
+.hours { position: relative; }
+.hours .hour { position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(to right, transparent 46px, var(--line) 46px); }
+.hours .hour span { position: absolute; left: 0; top: -9px; font-size: 0.8rem; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hours .column { position: absolute; top: 0; bottom: 0; width: calc((100% - 54px) / 2 - 2px); }
+.hours .column.planned { left: 50px; }
+.hours .column.fact { right: 0; }
+.block {
+  position: absolute; overflow: hidden; border-radius: 9px; padding: 0 6px; font-size: 0.85rem; line-height: 17px;
+  border: 1.5px dashed var(--block); background: var(--card); overflow-wrap: anywhere;
+}
+.fact .block { border-style: solid; background: color-mix(in srgb, var(--block) 20%, var(--card)); }
+.block b { display: block; font-weight: 600; }
+.block .at { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.block.low { line-height: 14px; font-size: 0.75rem; white-space: nowrap; }
+.block.low b { display: inline; }
+.block.skipped { color: var(--muted); }
+.block.skipped b { text-decoration: line-through; }
+.hours .now { position: absolute; left: 46px; right: 0; height: 2px; background: var(--accent); }
+.skipped-list { margin-top: 12px; }
+
+.plan-week > p:first-child { margin-top: 0; }
+.plan-total { display: flex; gap: 28px; margin-bottom: 16px; }
+.plan-total b { display: block; font-size: 1.7rem; letter-spacing: -0.02em; font-family: var(--font-head); }
+.plan-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.plan-rows .row { flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+.bar { display: block; height: 11px; border-radius: 6px; margin-top: 4px; background: var(--block); min-width: 0; }
+.bar.planned { background: none; border: 1.5px dashed var(--block); }
+.plan-key { display: flex; gap: 18px; margin-top: 16px; }
+.plan-key span { display: flex; align-items: center; gap: 7px; }
+.plan-key .bar { width: 22px; margin: 0; --block: var(--muted); }
+.differences li { padding: 0; }
+.differences button { display: flex; gap: 12px; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; text-align: left; overflow-wrap: anywhere; line-height: 1.35; }
+.differences .date { width: 58px; flex: none; }
+
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 14px; }
+.steps li { counter-increment: step; display: flex; gap: 12px; line-height: 1.45; }
+.steps li::before {
+  content: counter(step); flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; font-size: 0.9rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.calendar-head { justify-content: space-between; gap: 12px; }
+.calendar-head h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.calendar-hint { display: flex; flex-direction: column; gap: 6px; }
+.calendar-hint select { width: 100%; min-width: 0; }

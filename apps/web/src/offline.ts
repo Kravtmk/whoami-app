@@ -2,7 +2,7 @@
 // Здесь нет ни сети, ни хранилища, поэтому всё проверяется тестами. Хранит и отправляет store.ts.
 
 import { DAY_MINUTES } from "./format";
-import type { Day, Highlight, Period, Role, RoleCategory, Segment, SheetPeriod, Wheel, WheelCategory, WheelRole } from "./types";
+import type { Calendar, Day, Highlight, Period, PlanEvent, Role, RoleCategory, Segment, SheetPeriod, Wheel, WheelCategory, WheelRole } from "./types";
 
 export type DayCopy = Pick<Day, "segments" | "highlights">;
 
@@ -12,6 +12,8 @@ export interface Snapshot {
   since: string;
   roles: Role[];
   days: Record<string, DayCopy>;
+  /** план из календаря; в копиях, сохранённых до 0.17, поля нет */
+  calendar?: Calendar;
 }
 
 export type RoleChange = Partial<Pick<Role, "name" | "status" | "category" | "emoji" | "ideal">>;
@@ -30,6 +32,11 @@ export type Change =
     ))
   | { kind: "segment.note"; day: string; segmentId: number; note: string }
   | { kind: "segment.delete"; day: string; segmentId: number }
+  | ({ kind: "event.done"; tempId: number; day: string; eventId: number; title: string; start: number; minutes: number } & (
+      | { roleId: number; roleName: string }
+      | { category: RoleCategory }
+    ))
+  | { kind: "event.skip" | "event.reset"; day: string; eventId: number }
   | { kind: "highlight.add"; tempId: number; day: string; text: string }
   | { kind: "highlight.delete"; day: string; highlightId: number };
 
@@ -56,6 +63,13 @@ export function applyOps(base: Snapshot, ops: Op[]): Snapshot {
   const days = { ...base.days };
   const change = (day: string, fn: (d: DayCopy) => DayCopy) => {
     days[day] = fn(days[day] ?? { segments: [], highlights: [] });
+  };
+  let events = base.calendar?.events ?? [];
+  /** У события один отрезок: прежний убираем, даже если сейчас добавим новый. */
+  const answer = (day: string, id: number, next: Partial<PlanEvent>) => {
+    const old = events.find((e) => e.id === id)?.segment_id ?? null;
+    if (old !== null) change(day, (d) => ({ ...d, segments: d.segments.filter((s) => s.id !== old) }));
+    events = events.map((e) => (e.id === id ? { ...e, skipped: false, segment_id: null, ...next } : e));
   };
   for (const op of ops) {
     switch (op.kind) {
@@ -88,6 +102,24 @@ export function applyOps(base: Snapshot, ops: Op[]): Snapshot {
         break;
       case "segment.delete":
         change(op.day, (d) => ({ ...d, segments: d.segments.filter((s) => s.id !== op.segmentId) }));
+        // событие без отрезка снова ждёт ответа
+        events = events.map((e) => (e.segment_id === op.segmentId ? { ...e, segment_id: null } : e));
+        break;
+      case "event.done": {
+        const what = "roleId" in op
+          ? { role_id: op.roleId, category: null }
+          : { role_id: null, category: op.category };
+        answer(op.day, op.eventId, { segment_id: op.tempId, ...what });
+        const s: Segment = {
+          id: op.tempId, minutes: op.minutes, start_min: op.start, source: "web", note: op.title || null,
+          role_name: "roleId" in op ? op.roleName : null, ...what,
+        };
+        change(op.day, (d) => ({ ...d, segments: [...d.segments, s] }));
+        break;
+      }
+      case "event.skip":
+      case "event.reset":
+        answer(op.day, op.eventId, { skipped: op.kind === "event.skip" });
         break;
       case "highlight.add": {
         const h: Highlight = { id: op.tempId, text: op.text, role_id: null };
@@ -99,7 +131,7 @@ export function applyOps(base: Snapshot, ops: Op[]): Snapshot {
         break;
     }
   }
-  return { since: base.since, roles: [...roles].sort(byOrder), days };
+  return { since: base.since, roles: [...roles].sort(byOrder), days, calendar: base.calendar && { ...base.calendar, events } };
 }
 
 /** Во всех изменениях меняет временный номер на настоящий. */

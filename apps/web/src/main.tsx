@@ -4,6 +4,7 @@ import App from "./App";
 import { startAppShell } from "./appShell";
 import { I18nProvider } from "./i18n";
 import "./styles.css";
+import "./plan.css";
 import "./decor.css";
 import { startTelegram } from "./telegram";
 import { applyTheme, savedTheme } from "./themes";

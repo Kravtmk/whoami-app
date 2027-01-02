@@ -14,6 +14,7 @@ from .routers import (
     apps,
     auth,
     avatar,
+    calendar,
     days,
     health,
     password,
@@ -25,7 +26,7 @@ from .routers import (
     wheel,
 )
 
-VERSION = "0.16.0"
+VERSION = "0.18.0"
 
 
 def create_app() -> FastAPI:
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(avatar.router)
     app.include_router(roles.router)
     app.include_router(days.router)
+    app.include_router(calendar.router)
     app.include_router(wheel.router)
     app.include_router(tests.router)
     app.include_router(profile.router)

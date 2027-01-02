@@ -74,6 +74,17 @@ MESSAGES: dict[Language, dict[str, str]] = {
         "string_pattern_mismatch": "contains characters that are not allowed",
         "unknown_timezone": "unknown time zone",
         "role_or_category": "pick either a role or a category",
+        "calendar_bad_url": (
+            "This is not a secret calendar address. Copy it "
+            "in Google Calendar: Settings, your calendar, “Integrate calendar”"
+        ),
+        "calendar_gone": "Google does not know this address. Copy the secret address again",
+        "calendar_too_many": "That is a lot of calendars. Disconnect one first",
+        "calendar_not_found": "This calendar is not connected",
+        "calendar_silent": "Google Calendar is not answering. Try again a bit later",
+        "calendar_unreadable": "This is not a calendar Who Am I can read",
+        "event_not_found": "This event is no longer in the calendar",
+        "bad_event_time": "the end must be later than the start",
     },
     Language.ru: {
         "registration_closed": "Регистрация закрыта. Попроси админа семьи добавить тебя",
@@ -123,6 +134,17 @@ MESSAGES: dict[Language, dict[str, str]] = {
         "string_pattern_mismatch": "есть недопустимые символы",
         "unknown_timezone": "неизвестный часовой пояс",
         "role_or_category": "нужна либо роль, либо категория",
+        "calendar_bad_url": (
+            "Это не закрытый адрес календаря. Скопируй его в "
+            "Гугл Календаре: «Настройки», твой календарь, «Интеграция календаря»"
+        ),
+        "calendar_gone": "Google не знает такого адреса. Скопируй закрытый адрес заново",
+        "calendar_too_many": "Календарей уже слишком много. Сначала отключи какой-нибудь",
+        "calendar_not_found": "Этот календарь не подключён",
+        "calendar_silent": "Гугл Календарь не отвечает. Попробуй чуть позже",
+        "calendar_unreadable": "Такой календарь прочитать не получилось",
+        "event_not_found": "Этого события больше нет в календаре",
+        "bad_event_time": "конец должен быть позже начала",
     },
     Language.it: {
         "registration_closed": "Registrazione chiusa. Chiedi all’amministratore della famiglia",
@@ -172,6 +194,19 @@ MESSAGES: dict[Language, dict[str, str]] = {
         "string_pattern_mismatch": "contiene caratteri non ammessi",
         "unknown_timezone": "fuso orario sconosciuto",
         "role_or_category": "serve un ruolo oppure una categoria",
+        "calendar_bad_url": (
+            "Non è un indirizzo segreto del calendario. Copialo in "
+            "Google Calendar: Impostazioni, il tuo calendario, «Integra calendario»"
+        ),
+        "calendar_gone": (
+            "Google non riconosce questo indirizzo. Copia di nuovo l’indirizzo segreto"
+        ),
+        "calendar_too_many": "I calendari sono già troppi. Prima scollegane uno",
+        "calendar_not_found": "Questo calendario non è collegato",
+        "calendar_silent": "Google Calendar non risponde. Riprova tra poco",
+        "calendar_unreadable": "Questo calendario non si può leggere",
+        "event_not_found": "Questo evento non è più nel calendario",
+        "bad_event_time": "la fine deve essere dopo l’inizio",
     },
 }
 

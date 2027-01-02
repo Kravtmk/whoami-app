@@ -3,13 +3,15 @@
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from .i18n import SLEEP_ROLE, Language
 from .models import (
     Achievement,
     AchievementPhoto,
+    Calendar,
+    CalendarEvent,
     DayLog,
     Highlight,
     Role,
@@ -64,6 +66,13 @@ def change_language(db: Session, user: User, language: Language) -> None:
 def clear_statistics(db: Session, user: User, *, achievements: bool) -> ClearedOut:
     """Стереть дни (отрезки и хайлайты) и ответы в тестах одного человека. Вернуть их нельзя."""
     days = select(DayLog.id).where(DayLog.user_id == user.id)
+    # вместе с днями уходит и план, а ближайшие события календарь отдаст заново
+    db.execute(delete(CalendarEvent).where(CalendarEvent.user_id == user.id))
+    db.execute(
+        update(Calendar)
+        .where(Calendar.user_id == user.id)
+        .values(since=today_for(user), checked_at=None)
+    )
     db.execute(delete(Segment).where(Segment.day_log_id.in_(days)))
     db.execute(delete(Highlight).where(Highlight.day_log_id.in_(days)))
 

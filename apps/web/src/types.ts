@@ -47,6 +47,8 @@ export interface Segment {
   /** только у записей без роли; в копиях, сохранённых до 0.11, поля нет */
   category?: RoleCategory | null;
   minutes: number;
+  /** во сколько начал, в минутах от полуночи; null — неизвестно, в копиях до 0.17 поля нет */
+  start_min?: number | null;
   note: string | null;
   source: "web" | "bot" | "api";
   client_id?: string | null;
@@ -54,6 +56,52 @@ export interface Segment {
 
 /** На что записать время: на роль или, если подходящей нет, просто на категорию. note — что именно делал. */
 export type Target = ({ roleId: number } | { category: RoleCategory }) & { note?: string };
+
+/** Событие календаря: план. Фактом его делает ответ человека. */
+export interface PlanEvent {
+  id: number;
+  day: string;
+  title: string;
+  start_min: number;
+  /** до 1440 включительно */
+  end_min: number;
+  /** роль отрезка, а пока его нет — догадка по названию */
+  role_id: number | null;
+  category: RoleCategory | null;
+  /** ответ «не было» */
+  skipped: boolean;
+  /** отрезок, если было */
+  segment_id: number | null;
+}
+
+export interface OneCalendar {
+  id: number;
+  /** название в Google */
+  name: string | null;
+  /** куда отнести событие, если по названию непонятно */
+  role_id: number | null;
+  category: RoleCategory | null;
+  fetched_at: string | null;
+  problem: string | null;
+}
+
+export interface Calendar {
+  connected: boolean;
+  /** пора спросить Google */
+  stale: boolean;
+  /** нет в копии, сохранённой до 0.18 */
+  calendars?: OneCalendar[];
+  fetched_at: string | null;
+  /** почему не прочитали в последний раз, на языке человека */
+  problem: string | null;
+  events: PlanEvent[];
+  topics: { word: string; role_id: number | null; category: RoleCategory | null }[];
+}
+
+/** Как прошло событие: во сколько и в какой роли на самом деле. */
+export type Done = { start: number; minutes: number } & ({ roleId: number } | { category: RoleCategory });
+/** skip — не было, reset — забрать ответ. */
+export type Answer = Done | "skip" | "reset";
 
 export interface Highlight {
   id: number;
